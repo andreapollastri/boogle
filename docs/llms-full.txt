@@ -1,0 +1,1065 @@
+# Boogle 2.0.0 — the documentation
+
+Source: https://boogle.web.ap.it/
+
+# Admin API
+
+URL: https://boogle.web.ap.it/docs/api/
+
+The Sanctum-protected admin API of Boogle: projects, groups and exceptions, status changes with notes, tokens, rate limits and the OpenAPI reference.
+
+Tokens
+
+Create one from Profile → API tokens; it is shown once. Send it as a bearer token. The admin API answers administrators only: a member’s token gets 403.
+
+Terminal
+curl https://boogle.example.com/api/admin/projects \
+ -H 'Authorization: Bearer 1|AbCdEf…' \
+ -H 'Accept: application/json'
+
+Endpoints
+
+MethodPath
+GET · POST/api/admin/projectsList (25 a page) and create projects
+GET · PATCH · DELETE/api/admin/projects/{project}Read, update, delete a project
+GET · POST/api/admin/groupsList and create groups
+GET · PATCH · DELETE/api/admin/groups/{group}Read, update, delete a group
+GET/api/admin/exceptionsEvery project, filtered by project_id and status (50 a page)
+GET/api/admin/projects/{project}/exceptionsOne project, filtered by status
+GET/api/admin/projects/{project}/exceptions/{id}One exception, with its raw payload and its history
+PATCH/api/admin/projects/{project}/exceptions/{id}/statusChange the status, with an optional note
+
+Warning: Undefined variable $PROJECT in /home/claude/boogle/tools/docs-site/pages/api.php on line 26
+
+Warning: Undefined variable $ID in /home/claude/boogle/tools/docs-site/pages/api.php on line 26
+Terminal
+curl -X PATCH https://boogle.example.com/api/admin/projects//exceptions//status \
+ -H "Authorization: Bearer $BOOGLE_TOKEN" -H 'Content-Type: application/json' \
+ -d '{"status":"FIXED","comment":"Deployed in release 2.3.1"}'
+
+The change is recorded in the history of the exception as API, with the token’s user and the note.
+
+The reference
+
+The full reference — parameters, bodies, examples and answers — is a page of the panel at /api/docs, read from public/openapi.json, which you can also give to any OpenAPI tool.
+
+Limits
+
+The admin API accepts 120 requests a minute per token, ingestion BOOGLE_INGEST_PER_MINUTE reports a minute per project key (600 by default). Past the limit the answer is 429.
+
+---
+
+# Client apps
+
+URL: https://boogle.web.ap.it/docs/client/
+
+Report the exceptions of a Laravel 9 to 13 application to Boogle with andreapollastri/boogle-client: install, configure, register the reporter, test.
+
+The Installation tab of a project, and the first exception arriving.
+
+1. Install the client
+
+Terminal
+composer require andreapollastri/boogle-client
+php artisan boogle:install
+
+2. Add the credentials
+
+From the project’s Installation tab. The token belongs to that project only; you can replace it from Settings.
+
+.env
+BOOGLE_KEY=<the project's API token>
+BOOGLE_PROJECT_KEY=<the project key>
+BOOGLE_SERVER=https://boogle.example.com/api/log
+
+3. Report the exceptions
+
+Laravel 11 and later
+
+bootstrap/app.php
+use Boogle\Facade as Boogle;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+
+return Application::configure(basePath: dirname(__DIR__))
+ // ->withRouting(…), ->withMiddleware(…)
+ ->withExceptions(function (Exceptions $exceptions): void {
+ Boogle::registerExceptionHandler($exceptions);
+ })->create();
+
+Laravel 9 and 10
+
+app/Exceptions/Handler.php
+use Boogle\Facade as Boogle;
+use Throwable;
+
+public function register(): void
+{
+ $this->reportable(function (Throwable $e) {
+ Boogle::handle($e);
+ });
+}
+
+4. Test
+
+Terminal
+php artisan boogle:test
+
+With a queue worker running on the Boogle side, the test exception shows up in the project within seconds, and the Installation tab turns green.
+
+ Nothing arrives? The client reports only from the environments listed in its config/boogle.php (production by default): add yours to try it elsewhere. Then check the queue worker of Boogle, and that BOOGLE_SERVER ends with /api/log.
+
+What the client sends
+
+POST /api/log with the project key, the token and the exception: class, message, file, line, the stack frames, the HTTP context (http: URL, method, IP, client, headers, query, payload, cookies, session), the signed-in user (user), and whatever the client puts in storage and additional. Boogle answers 200 right away and stores it from the queue; the whole payload is kept and returned by the admin API.
+
+AnswerMeans
+200Accepted and queued
+401Wrong project key or token
+422The body is missing the key, the token or the exception
+429Too many reports from this project in the last minute (BOOGLE_INGEST_PER_MINUTE, 600 by default)
+
+After php artisan vendor:publish --tag=boogle-config in the monitored app, keep its http section aligned with what you want Boogle to receive — and see Privacy for what Boogle shows.
+
+---
+
+# Configuration
+
+URL: https://boogle.web.ap.it/docs/configuration/
+
+Every setting of Boogle: database, mail and queue, ingestion rate limit, uptime timeout and concurrency, retention of exceptions, outages and uptime checks, privacy and updates.
+
+Laravel
+
+Set the usual ones: APP_URL (links in emails and share links use it), DB_*, MAIL_* for the notifications, QUEUE_CONNECTION (database works well; Redis if you have it), CACHE_STORE and SESSION_DRIVER.
+
+Boogle
+
+VariableDefault
+BOOGLE_INGEST_PER_MINUTE600Reports a minute per project key; past it, 429
+BOOGLE_UPTIME_TIMEOUT10Seconds before an uptime request gives up
+BOOGLE_UPTIME_CONCURRENCY10Projects checked at the same time
+BOOGLE_UPTIME_USER_AGENTBoogle uptime monitor (+https://boogle.web.ap.it)The user agent of the checks
+BOOGLE_UI_SHOW_HTTP_HEADERStrueShow request headers (page, exports, share links)
+BOOGLE_UI_SHOW_HTTP_SESSIONtrueShow the session
+
+Retention
+
+exceptions:prune-old runs at 04:00 every day and deletes what is older than:
+
+VariableDefault
+BOOGLE_RETENTION_EXCEPTIONS_MONTHS24Exceptions
+BOOGLE_RETENTION_OUTAGES_DAYS30Outages (#OUT issues)
+BOOGLE_RETENTION_UPTIME_DAYS45Uptime checks
+
+The counters of each project follow what is deleted.
+
+Updates
+
+The APP_UPDATE_* variables are on the Updates page.
+
+Inertia
+
+INERTIA_ENCRYPT_HISTORY (true) encrypts the page data the browser keeps in its history. Browsers can do it only over HTTPS (and on localhost), so on plain HTTP Boogle leaves the history as it is. The panel renders in the browser; there is no Node process to run on the server.
+
+---
+
+# Demo data
+
+URL: https://boogle.web.ap.it/docs/demo/
+
+Fill Boogle with a lived-in demo: six projects in three groups, five people, about eighty exceptions with history, past and ongoing outages, and thirty days of uptime checks.
+
+Terminal
+php artisan migrate:fresh --seed --seeder=DemoSeeder
+
+ It wipes the database. Run it on a local or throwaway installation only.
+
+What it creates
+
+In the demo
+GroupsE-commerce (#SHOP), Internal tools (#OPS), Marketing sites (#BUG)
+ProjectsStorefront, Checkout API, Back Office, Billing Service (offline right now), Company Website, Docs Portal (not monitored)
+PeopleAdmin User and Elena Conti (administrators); Giulia Bianchi, Marco Rossi and Luca Ferri (members, through groups and projects)
+ExceptionsAbout eighty, in the boogle-client payload format, with requests, affected users, runtimes, status history and notes
+UptimeThirty days of checks a minute, past outages, and one still going on
+APIA personal token of the administrator, named “CI release pipeline”
+
+Sign in as admin@users.test / password. The other people have the same password: sign in as giulia@users.test to see Boogle as a member of the E-commerce group.
+
+The demo’s dashboard: Billing Service is offline, Storefront has the most open exceptions.
+
+Things to try
+
+ Press ⌘K and type #SHOP, or the name of a project.
+
+ Open Storefront → Exceptions → Open, open the first one, and walk the list with J and K.
+
+ Mark one Fixed with a note, with “Open the next exception after updating” ticked.
+
+ Turn on Latest per error on a list, and click a ×14 badge.
+
+ Open Billing Service: its outage is still open, with the email it would have sent.
+
+ Switch to dark from the user menu at the bottom of the sidebar.
+
+ Do not leave the scheduler running against demo data: the uptime checks would find every example.com project offline and open an outage for each.
+
+---
+
+# Documentation
+
+URL: https://boogle.web.ap.it/docs/
+
+The Boogle documentation: install it, connect your Laravel apps, triage exceptions, watch uptime, and run it in production with self-updates.
+
+QuickstartClone, one setup command, the scheduler and a queue worker: Boogle running in a few minutes.
+ Client appsInstall boogle-client in a Laravel app, add three lines of .env, and its exceptions arrive.
+ TriageIssue codes, statuses, the list and its filters, the detail page, J and K, bulk actions.
+ UptimeA request a minute, outages as #OUT issues, recovery, thirty days of history.
+ ProductionCron, queue workers, Supervisor or systemd, Cipi, and the checklist after a deploy.
+ UpdatesStable or beta, nightly or on demand, with a database backup and a rollback.
+
+Boogle in one minute
+
+A monitored app sends each exception it reports to POST /api/log, with its project key and token. Boogle queues it, gives it an issue code and a fingerprint, and from then on it is an item of a list you work through:
+
+ Projects and groups — one project per app; a group shares projects with a team and numbers their issues with a prefix of its own (#SHOP12).
+
+ Exceptions — four states (Open, Read, Fixed, Done), a history of every change with who made it and why, repeats counted by fingerprint.
+
+ Uptime — every project requested once a minute; outages open and close on their own, as #OUT issues.
+
+ Notifications — one email per error and person per window, outages and recoveries as they happen.
+
+ The panel — React and shadcn/ui, light and dark, ⌘K everywhere, keyboard triage, share links, exports for your tracker or your AI agent.
+
+Where to go next
+
+Demo dataA lived-in Boogle in one command, to look around before wiring anything.
+Projects & groupsWho sees what, issue prefixes, owners and members.
+NotificationsDigests, snooze windows, outages, who gets what.
+Admin APISanctum tokens, the endpoints, the OpenAPI reference in the panel.
+Security & privacyRoles, two-factor, rate limits, what stays hidden.
+What’s new in 2.0A new panel, recovery codes, owners, concurrent checks.
+
+ Prefer to read it all at once? The whole documentation is one plain-text file for you or your agent: llms-full.txt. Its index is llms.txt.
+
+---
+
+# Exceptions and triage
+
+URL: https://boogle.web.ap.it/docs/exceptions/
+
+How Boogle stores, groups and shows exceptions, the four statuses, the list and its filters, the detail page, keyboard triage with J, K and U, and bulk actions.
+
+Four statuses
+
+StatusMeansHow it gets there
+OpenNobody has looked at it yetEvery new exception and outage
+ReadSomeone saw itOpening it in the panel, or by hand
+FixedA fix shipped, waiting to be verifiedBy hand, in bulk or from the API
+DoneVerified and closedBy hand, in bulk, from the API — or by itself when an outage ends
+
+Every change goes into the history of the exception: when, who, from where (Panel, Viewed, Bulk, API, Automatic), and the note if there is one.
+
+The list
+
+ Status tabs with counts that follow the other filters.
+
+ Search (/ focuses it): an issue code (#SHOP12, shop12) finds exactly that one; anything else looks in the class, the message, the file, the URL and the host.
+
+ Type: bugs (#BUG), the group prefix, or outages (#OUT); dates from and to.
+
+ Latest per error: one row per fingerprint, the newest occurrence.
+
+ ×N: how many times that error was seen; a click filters the list to it.
+
+Filters apply as you change them, live in the address (so a link to a list is a link to that view) and are remembered: the detail page knows which list you came from.
+
+Repeated errors
+
+The fingerprint of an exception is a hash of its class, message, file, line and class name. Each report is stored — so you see every request that hit the error — and the ones with the same fingerprint are counted together: Seen ×14, first and last time, and the other occurrences in the sidebar of the detail page.
+
+The detail page
+
+ Summary — issue code, status, date, host, the class with its namespace, the message, the file and line relative to the app, how often it was seen.
+
+ Stack trace — application frames highlighted, consecutive vendor frames folded (a click unfolds them).
+
+ Request — method and URL, IP, browser and operating system, content type, referer and user agent; query string, payload, cookies, headers and session as tables. Headers and session can be hidden.
+
+ Affected user, runtime (PHP, Laravel, database, memory) and additional data, as the client sent them.
+
+ History of every status change, with notes.
+
+Triage from the keyboard
+
+Opening an exception marks it Read. The triage card moves it on with one click, with an optional note. With Open the next exception after updating ticked (it is remembered), Boogle opens the next one of the list you came from — or brings you back to the list when it was the last.
+
+KeyDoes
+JOlder exception in the list
+KNewer exception in the list
+UBack to the list, filters as they were
+/Focus the search of the list
+⌘K / Ctrl KThe command palette
+
+Bulk actions
+
+Tick rows (or all the rows of the page): a bar offers Read, Fixed, Done, Reopen and Delete. Each change is recorded in each history as Bulk. Deleting asks first and keeps the project’s counters right.
+
+---
+
+# Boogle — Exceptions and uptime for your Laravel apps
+
+URL: https://boogle.web.ap.it/
+
+Boogle is an open-source, self-hosted Laravel app that collects the exceptions of your Laravel applications, checks they are up every minute, and makes triage fast: issue codes, ⌘K, J/K, share links and AI-ready exports.
+
+v2.0.0A new panel on shadcn/ui, dark mode, recovery codes, faster checks
+ Your errors,on your server.
+
+ Boogle collects the exceptions of your Laravel apps and checks every minute that they are up. Each error gets an issue code, repeats are counted, the team gets one email per error and window — and triage is a keyboard away. Self-hosted, open source, yours.
+
+ Install Boogle
+ Watch it work
+
+ $git clone https://github.com/andreapollastri/boogle.git && cd boogle && composer run setup
+ one command, then ⌘K
+
+ See what broke. Fix it. Move on.
+
+ real screens, in motion
+
+ For the apps you build with
+ Laravel 9 – 13
+PHP 8.1+
+MySQL
+PostgreSQL
+SQLite
+Cipi
+Deployer
+
+ Why
+ An error tracker you own,
+for the apps you already run.
+
+ Hosted trackers charge by event and keep your users’ requests on someone else’s servers. Boogle is a Laravel app like yours: it runs next to them, keeps everything in your database, and does the few things a team needs every day — well.
+
+ “is it the same error as yesterday?”
+
+ One error, one count
+
+ Every exception gets an issue code (#BUG42, #SHOP7) and a fingerprint: Seen ×14 tells you it is back, and one click lists every occurrence.
+
+ “who is looking at this?”
+
+ Four states, one history
+
+ Open, Read, Fixed, Done: opening an exception marks it read, a click moves it on with a note, and the history keeps who did what, from the panel, the API or in bulk.
+
+ “is the site even up?”
+
+ Uptime in the same place
+
+ A request a minute to every project. An outage is an issue like the others (#OUT3), emails the team, and closes itself when the app answers again.
+
+ 01 — Triage
+ From the list to the fix, without the mouse
+
+ The list filters as you type, by issue code, class, message, file, URL or host, by status and type and date — and remembers where you were. Open an exception: J and K walk the list, a status button moves it on and opens the next one.
+
+ Stack traces that read — your code stands out, vendor frames fold away
+
+ The request — method, URL, browser, payload, headers, session, the affected user
+
+ Seen ×N — first and last time, every occurrence one click away
+
+ Latest per error — one row per distinct error when the list is noisy
+
+ Triage, step by step
+
+ J, K, U — and Fixed
+
+ 02 — Uptime
+ Know it is down before your users tell you
+
+ Each project is requested once a minute — its own URL or a health check like Laravel’s /up. A failure is confirmed by a second request; then an #OUT issue opens and the team gets an email. The first good answer closes it, with how long it lasted.
+
+ Thirty days of daily bars and three hours of response times
+
+ Checks run side by side: a slow site never holds up the others
+
+ Recovery emails with the duration of the outage
+
+ How the checks work
+
+ 03 — The panel
+ Minimal, fast, and it knows the way around
+
+ A new interface on shadcn/ui: light and dark, on a phone too, with the projects and their health always in the sidebar and ⌘K to jump anywhere.
+
+ What is offline, what nobody has looked at, what came in today — and the projects that need you first.
+
+ Health, open exceptions and fourteen days of activity per project; filter with /, narrow by group.
+
+ Status tabs with counts, filters that apply as you change them, Seen ×N and bulk actions.
+
+ Jump to a project or a page, or type an issue code and land on it.
+
+ The exact credentials and snippets for each project, and a light that turns green on the first exception.
+
+ Light, dark, or the system’s: remembered in each browser.
+
+ 04 — Hand it on
+ Markdown for the issue, a prompt for the agent
+
+ One click copies an exception — class, message, location, stack trace, request, runtime — as Markdown for your tracker, or as a prompt that asks your AI agent for the root cause, a fix and how to prevent it. Or share a read-only link with someone without an account: it never shows the affected user.
+
+ Share links and exports
+
+ And also
+ What a team needs around it
+
+ GroupsShare projects with a team and an issue prefix
+ Users and ownersAdmins see all; owners manage their projects
+ Two-factorAuthenticator codes and recovery codes
+ DigestsOne email per error and window
+ Admin APIProjects, groups, exceptions, statuses
+ Self-updatesNightly, with backup and rollback
+ Keyboard⌘K, /, J, K, U
+ Retention24 months of history, configurable
+
+ Quickstart
+ Five steps, a few minutes
+
+ Clone it, set it up, try the demo if you like, run it — then connect your first app.
+
+Click the terminal to skip to the end of a step. The full walkthrough, production included, is in the Quickstart.
+
+boogle — clone
+~$ git clone https://github.com/andreapollastri/boogle.git && cd boogle
+Cloning into 'boogle'…
+Receiving objects: 100% done.
+
+ Read the full guide
+
+ QuestionsAsked before installing
+
+ Is Boogle free?
+Yes. Boogle is open source under the MIT license. Install it on as many servers as you like and watch as many apps as you like: no seats, no events quota, no plan to outgrow.
+What do I need to run it?
+A server with PHP 8.4, Composer, Node and a database Laravel supports (MySQL/MariaDB, PostgreSQL or SQLite), a cron entry for the scheduler and a queue worker. A small VPS is plenty; Cipi sets one up with one command.
+Which apps can report to it?
+Laravel 9 to 13, through the andreapollastri/boogle-client package: composer require, three lines of .env, one line where your app handles exceptions. Uptime checks work for any URL, Laravel or not.
+Does my data leave my server?
+No. The exceptions, the requests, the affected users and the uptime history stay in your database. Boogle itself only reaches out to check your sites, to look for its own updates on GitHub, and to send the emails you ask for, through your own mailer.
+Can I hide sensitive request data?
+Yes. Two settings keep the request headers and the session out of the exception page, the exports and the share links. Share links never show the affected user.
+How does it stay up to date?
+From the Updates page, or every night by itself: it backs up the database, installs the new release, migrates and checks that it boots. If a step fails, the previous release and the database come back.
+Can I try it before wiring my apps?
+Yes. php artisan migrate:fresh --seed --seeder=DemoSeeder fills it with six projects, five people, about eighty exceptions and thirty days of uptime. Every screenshot on this site comes from it.
+
+ Your errors, on your server.
+
+ Open source, MIT. One Laravel app next to the ones it watches.
+
+ $git clone https://github.com/andreapollastri/boogle.git && cd boogle && composer run setup
+
+ Get started Star on GitHub
+
+---
+
+# Notifications
+
+URL: https://boogle.web.ap.it/docs/notifications/
+
+Who gets which email: one digest per error and person per snooze window, outage and recovery alerts, and how to turn them off.
+
+Who gets them
+
+The people of a project: whoever it is assigned to (its owners included), the owner of its group and the members of its group. Administrators who are not among them see everything in the panel but get no email for it.
+
+Each person turns email on or off, and chooses the window, in Profile → Notifications.
+
+Digests
+
+exceptions:send-digests runs every minute. For each person and each error (fingerprint) with new occurrences, it sends one email per snooze window — 15 minutes by default, from 1 to 1440 — with how many times the error happened since the last one, the latest occurrence and a link to it.
+
+Email
+[Boogle] 🪲 #SHOP54 — 14 occurrences in Storefront
+
+We found this exception 14 times since the last notification window.
+ErrorException
+Undefined array key "shipping_address"
+File: app/Http/Controllers/CheckoutController.php line 142
+
+→ View latest occurrence
+
+A new error is emailed within a minute; an error that keeps coming is summarised once per window. Only errors seen in the last day are looked at, so the job costs the same with a year of history.
+
+Outages and recoveries
+
+An outage emails the people of the project as soon as it opens (🔴 #OUT3 — Billing Service is offline), and again when it closes, with how long it lasted (🟢 #OUT3 — Billing Service is back online).
+
+The mailer
+
+Emails go through Laravel’s mailer and the queue: set MAIL_* in .env and keep a queue worker running. If nothing arrives, check both — and storage/logs.
+
+---
+
+# Production
+
+URL: https://boogle.web.ap.it/docs/production/
+
+Run Boogle on a server: the scheduler in cron, queue workers with Supervisor or systemd, deploying with Cipi or Deployer, and the checklist after a deploy.
+
+The scheduler
+
+One cron entry, for the user that owns the application — it runs the updates too, so it needs write access to it:
+
+crontab -e
+* * * * * cd /var/www/boogle && php artisan schedule:run >> /dev/null 2>&1
+
+CommandWhenDoes
+projects:check-uptimeEvery minuteChecks every monitored project, opens and closes outages
+exceptions:send-digestsEvery minuteEmails new and repeated errors, once per window
+exceptions:prune-oldDaily, 04:00Deletes what is older than the retention
+app:update pendingEvery minuteStarts an update an administrator asked for
+app:update apply --autoDaily, APP_UPDATE_TIMEThe nightly update, while it is on
+
+Queue workers
+
+Ingestion and emails go through the queue. With Supervisor, /etc/supervisor/conf.d/boogle-worker.conf:
+
+boogle-worker.conf
+[program:boogle-worker]
+process_name=%(program_name)s_%(process_num)02d
+command=php /var/www/boogle/artisan queue:work --sleep=3 --tries=3 --timeout=120
+autostart=true
+autorestart=true
+stopasgroup=true
+killasgroup=true
+user=www-data
+numprocs=2
+redirect_stderr=true
+stdout_logfile=/var/www/boogle/storage/logs/worker.log
+stopwaitsecs=3600
+
+Terminal
+sudo supervisorctl reread
+sudo supervisorctl update
+sudo supervisorctl start 'boogle-worker:*'
+
+Or with systemd, /etc/systemd/system/boogle-queue.service:
+
+boogle-queue.service
+[Unit]
+Description=Boogle queue worker
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+Restart=always
+WorkingDirectory=/var/www/boogle
+ExecStart=/usr/bin/php /var/www/boogle/artisan queue:work --sleep=3 --tries=3 --timeout=120
+
+[Install]
+WantedBy=multi-user.target
+
+Terminal
+sudo systemctl daemon-reload
+sudo systemctl enable --now boogle-queue
+
+Deploy with Cipi
+
+Cipi provisions a VPS for Laravel and deploys with releases (releases/, current, shared/), its own scheduler and workers. Create the app from this repository, set its .env, and deploy; Boogle’s self-updates understand Cipi’s layout and keep working alongside cipi deploy. Deployer’s layout works the same way.
+
+After a deploy
+
+ php artisan migrate --force
+
+ php artisan config:cache, route:cache, view:cache
+
+ php artisan queue:restart
+
+ storage and bootstrap/cache writable by the web server
+
+ The scheduler runs every minute, the workers are up, a test email arrives
+
+ Updates shows the installed release and no scheduler warning
+
+ Releases carry the built panel in public/build: a server does not need Node to run Boogle, only to build it from a commit that does not carry it.
+
+---
+
+# Projects & groups
+
+URL: https://boogle.web.ap.it/docs/projects/
+
+One project per monitored app, owned by whoever creates it; groups share projects with a team and give their issues a prefix such as #SHOP12.
+
+Projects
+
+Create one from Projects → New project: a name, the URL of the app, whether to check its uptime (and at which address), a description and, for administrators, a group. Boogle generates its project key and its API token and takes you to its Installation tab.
+
+Every project page has the same tabs:
+
+TabWhat it showsWho sees it
+OverviewOpen, read and fixed exceptions, the last 24 hours, uptime, the key, the teamEveryone with access
+ExceptionsThe list, its filters and bulk actions; the detail of each exceptionEveryone with access
+InstallationThe credentials and the snippets for the clientOwners and administrators
+SettingsName, URL, uptime, group, description; the token; deleteOwners and administrators
+
+Who sees a project
+
+ Administrators see and manage every project, group and user.
+
+ Owners — whoever created the project — see it and manage it: settings, installation, token, delete.
+
+ Members assigned to the project see it and triage its exceptions.
+
+ Group members see every project of the group, those added later too.
+
+The Team card of the overview lists everyone who sees the project, and how. Assignments are made from Users.
+
+Groups and issue codes
+
+Every exception gets an issue code: a prefix and a number, such as #BUG42. Projects without a group use BUG; a group may have a prefix of its own (letters and numbers, up to eight), and its projects share the counter: #SHOP1 on Storefront, #SHOP2 on Checkout API. Outages always use OUT, which no group may take.
+
+An issue code works everywhere: in the search of a list, in the global search, in the ⌘K palette (a single match opens the exception directly) and in the API.
+
+ Changing the prefix of a group changes the codes of the exceptions that come next; the ones already reported keep theirs.
+
+Deleting a project
+
+From Settings → Delete the project. The app’s client is refused from that moment. The project is soft-deleted, so the rows stay in the database until you remove them.
+
+---
+
+# Quickstart
+
+URL: https://boogle.web.ap.it/docs/quickstart/
+
+Install Boogle on a server with PHP 8.4, Composer and Node: one setup command, the first login, the scheduler, a queue worker, and the first connected app.
+
+Click the terminal to skip to the end of a step.
+
+boogle — clone
+~$ git clone https://github.com/andreapollastri/boogle.git && cd boogle
+Cloning into 'boogle'…
+Receiving objects: 100% done.
+
+Requirements
+
+ PHP 8.4 with the usual Laravel extensions (mbstring, pdo, openssl, curl, intl), and Composer.
+
+ Node.js 22 and npm, to build the panel (a release that carries public/build does not need it).
+
+ A database Laravel supports: MySQL / MariaDB, PostgreSQL or SQLite.
+
+ For the self-updates in production: git, and the database client tools (mysqldump/mysql or pg_dump/psql) for the user that runs the scheduler.
+
+Install
+
+Terminal
+git clone https://github.com/andreapollastri/boogle.git
+cd boogle
+composer run setup
+
+composer run setup installs the PHP dependencies, creates .env from .env.example, generates the key, runs the migrations, installs the npm packages and builds the panel. Set the database and the mailer in .env first, or run the migrations again after you do:
+
+.env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_DATABASE=boogle
+DB_USERNAME=boogle
+DB_PASSWORD=secret
+
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.example.com
+MAIL_FROM_ADDRESS=boogle@example.com
+
+QUEUE_CONNECTION=database
+
+ For a quick local try without MySQL, set DB_CONNECTION=sqlite, comment out the other DB_* lines and touch database/database.sqlite.
+
+The first login
+
+The default seeder creates one administrator. Sign in at /login and change the password from Profile → Security right away:
+
+Terminal
+php artisan db:seed
+# admin@users.test / password
+
+The scheduler and the queue
+
+Exceptions are stored by a queued job, and the uptime checks, the digests, the pruning and the updates run from the scheduler. Locally, one command starts the web server, a queue worker, the scheduler, the logs and Vite together:
+
+Terminal
+composer run dev
+
+On a server, add the scheduler to the crontab of the user that owns the application, and keep a queue worker running — Production has the Supervisor and systemd files:
+
+crontab -e
+* * * * * cd /var/www/boogle && php artisan schedule:run >> /dev/null 2>&1
+
+Connect the first app
+
+Create a project from Projects → New project: Boogle takes you to its Installation tab, with the exact values to paste in the app.
+
+Then follow Client apps, or just the tab: composer require andreapollastri/boogle-client, three lines of .env, one line in bootstrap/app.php, and php artisan boogle:test. The tab turns green when the first exception arrives.
+
+---
+
+# Search & keyboard
+
+URL: https://boogle.web.ap.it/docs/search/
+
+The ⌘K command palette, the global search across every project, issue codes that jump straight to an exception, and the keyboard shortcuts of the panel.
+
+The palette, and the search across every project.
+
+The command palette
+
+⌘K on a Mac, Ctrl K elsewhere, or Search… at the top of the sidebar. Type to find:
+
+ Projects, by name, host or group, with their health and open exceptions;
+
+ the exception list of a project;
+
+ pages: dashboard, projects, new project, groups, users, updates, profile, API reference;
+
+ the themes: light, dark, system;
+
+ and, last, search exceptions for what you typed.
+
+The global search
+
+/search looks through the exceptions of every project you can open — class, message, file, URL and host — and lists the projects whose name or URL match. An issue code with a single match (#SHOP42, shop42) skips the results and opens the exception.
+
+Shortcuts
+
+KeyWhereDoes
+⌘K / Ctrl KEverywhereThe command palette
+/ListsFocus the search (the palette where there is none)
+JAn exceptionOlder exception in the list you came from
+KAn exceptionNewer exception
+UAn exceptionBack to the list, filters as they were
+↑ ↓ ↵ escThe paletteMove, open, close
+
+---
+
+# Security & privacy
+
+URL: https://boogle.web.ap.it/docs/security/
+
+Users and roles, project owners, two-factor authentication with recovery codes, throttling and rate limits, security headers, and how Boogle keeps sensitive request data out of sight.
+
+Users and roles
+
+Administrators create users from Users, with a strong password filled in for them to send. There is no public sign-up.
+
+AdministratorMember
+ProjectsAllAssigned ones, those of their groups, and those they created
+Triage, share, exportYesOn the projects they see
+Settings, installation, token, deleteAll projectsProjects they own
+Groups, users, updatesYesNo
+Admin APIYesNo (403)
+
+Two-factor authentication
+
+From Profile → Security: scan the QR code with an authenticator app (1Password, Google Authenticator, Authy…), enter the six digits, and save the eight recovery codes shown once. Each code signs in once when the phone is not at hand; new ones can be made with the password.
+
+Turning two-factor off asks for the password. An administrator can turn it off for someone who lost both phone and codes, from the user’s page.
+
+Throttling
+
+ Sign-in: five failed attempts a minute per address and IP, then a wait; the same for two-factor codes.
+
+ Password reset: six requests a minute; the form never says whether an address has an account.
+
+ Ingestion: BOOGLE_INGEST_PER_MINUTE reports a minute per project (600); the token is compared in constant time.
+
+ Admin API: 120 requests a minute per token. Share links: 60 a minute per visitor.
+
+Privacy
+
+The client may send the full HTTP context. Two settings keep the most sensitive parts out of the exception page, the exports and the share links:
+
+.env
+BOOGLE_UI_SHOW_HTTP_HEADERS=false
+BOOGLE_UI_SHOW_HTTP_SESSION=false
+
+Share links never show the affected user. To keep something from reaching Boogle at all, filter it in the client’s config/boogle.php of the monitored app.
+
+Headers
+
+Every page of the panel is sent with X-Frame-Options: DENY, X-Content-Type-Options: nosniff, a strict referrer policy, a restrictive permissions policy and X-Robots-Tag: noindex. Over HTTPS, page data kept in the browser’s history is encrypted, so the back button shows nothing after signing out.
+
+---
+
+# Share links & exports
+
+URL: https://boogle.web.ap.it/docs/sharing/
+
+Copy an exception as Markdown for your tracker or as a prompt for your AI agent, or share it with a read-only link that never shows the affected user.
+
+Copy Markdown
+
+From the toolbar of an exception. The clipboard gets a Markdown document ready for GitHub, GitLab, Linear or Jira: the issue code, the project, the message, the date, the status and the host, then the location, the stack trace, the HTTP context, the additional data, the affected user and the runtime — each section only when there is something in it.
+
+Markdown
+# Exception: ErrorException
+
+**Issue:** #SHOP54
+**Project:** Storefront
+**Error:**
+```
+Undefined array key "shipping_address"
+```
+
+## Location
+
+- **File:** `/var/www/storefront/releases/20260930/app/Http/Controllers/CheckoutController.php`
+- **Line:** `142`
+- **Method:** `POST`
+- **URL:** `https://shop.example.com/checkout`
+
+Copy AI prompt
+
+The same context, framed as a request to an AI coding agent — Claude Code, Cursor, Copilot — for the root cause, a step-by-step fix and how to prevent it. Paste it in the agent that has your repository open.
+
+ Both exports follow the privacy settings: when headers or the session are hidden in the panel, they are left out of the exports too.
+
+Share links
+
+Share link creates a read-only page of the exception at /e/<random>, for someone without an account — a freelancer, a vendor, a client. It shows the summary, the stack trace, the request and the runtime, and offers the same two exports. It never shows the affected user, is not indexed by search engines, and is rate limited.
+
+Unshare turns the link off; sharing again makes a new address.
+
+---
+
+# Updates
+
+URL: https://boogle.web.ap.it/docs/updates/
+
+Boogle keeps itself up to date: stable or beta channel, nightly or on demand, with a database backup, a boot check and a rollback when a step fails.
+
+Channels
+
+ Stable installs the release tags (2.0.0; v2.0.0 and 2.0 are accepted) and nothing in between.
+
+ Beta follows the head of main, for a server you test on.
+
+Neither goes backwards: a build is installed only when it contains the installed one. Back on stable after beta, Boogle keeps its main build until a release contains it. Force update installs the newest build of the channel again — never an older one.
+
+When
+
+Every night at APP_UPDATE_TIME (04:00 by default, in the application’s time zone) while automatic updates are on, and within a minute when an administrator asks from the page. Both run from the scheduler, so the cron entry is required: the page warns when it has not run lately, and follows an update while it runs.
+
+Each update
+
+ backs up the database (SQLite, MySQL/MariaDB or PostgreSQL) in storage/app/updates/backups, keeping the newest five;
+
+ installs the build: in place for a git checkout, or as a new release next to the running one for a Cipi or Deployer layout;
+
+ runs composer install --no-dev, builds the panel when the release does not carry public/build, migrates, rebuilds the caches, restarts the workers;
+
+ checks that Boogle boots — and puts the previous code and the database back if any step failed.
+
+The log of the last run is on the page and in storage/app/updates/update.log.
+
+From the command line
+
+Terminal
+php artisan app:update status # the last check and the last run (JSON)
+php artisan app:update check # what the channel would install
+php artisan app:update apply [--force] # update now
+php artisan app:update channel stable # or beta
+php artisan app:update auto off # or on
+
+Settings
+
+VariableDefault
+APP_UPDATESon in productionfalse turns updates off
+APP_UPDATE_REPOSITORYthis repositoryWhere builds come from
+APP_UPDATE_CHANNELstableUntil an administrator picks one
+APP_UPDATE_AUTOtrueThe nightly update, until an administrator switches it
+APP_UPDATE_TIME04:00When the nightly update runs
+APP_UPDATE_BACKUPtrueThe database backup before each update
+APP_UPDATE_ASSETStrueBuild the panel when a release does not carry it
+APP_UPDATE_PHP, _COMPOSER, _NPM, _GITfound on the PATHThe tools, when the scheduler’s PATH lacks them
+
+ An update failed? The previous code and the database are already back. Read the log: the usual causes are git, composer, npm or the database tools missing from the scheduler’s PATH, or files of a git checkout changed by hand (commit or discard them, or use Force update).
+
+---
+
+# Upgrading to 2.0
+
+URL: https://boogle.web.ap.it/docs/upgrading/
+
+Upgrade a Boogle 1.x installation to 2.0: PHP 8.4, the self-updater or a manual deploy, what changes for users and the API, and what stays the same.
+
+Before
+
+ PHP 8.4 on the server, for the web server and for the CLI that runs the scheduler (the 1.x dependencies already asked for it).
+
+ A backup of the database, even though the updater makes one.
+
+Updating
+
+With the self-updater (1.0.0 and later): on the stable channel, Boogle installs 2.0.0 the night it is released, or right away with Update to 2.0.0 on the Updates page. The release carries the built panel, so the server needs no Node.
+
+By hand, for a git checkout:
+
+Terminal
+git fetch --tags && git checkout 2.0.0
+composer install --no-dev --optimize-autoloader
+php artisan migrate --force
+php artisan optimize
+php artisan queue:restart
+
+With Cipi, cipi deploy.
+
+What changes
+
+In 2.0
+PanelNew interface (React, shadcn/ui), same pages and addresses; light and dark
+Two-factorPeople who already use it keep it; recovery codes are made when they turn it on again, or from Profile → Security
+Turning 2FA offAsks for the password
+Project ownersThe creator of a project now manages it (settings, installation, token, delete)
+EmailsMembers of a group get the emails of its projects too
+UptimeA failure is confirmed by a second request; checks run side by side
+IngestionRate limited per project: 600 reports a minute by default (BOOGLE_INGEST_PER_MINUTE)
+Admin APISame endpoints and answers; 120 requests a minute per token
+PruningUptime checks and outages are pruned at night with the exceptions, and the retention is configurable
+
+What stays
+
+ The database: 2.0 adds no migration.
+
+ andreapollastri/boogle-client and its configuration, in every monitored app.
+
+ Project keys, tokens, issue codes and their counters, share links.
+
+ The commands, the schedule and the APP_UPDATE_* settings.
+
+---
+
+# Uptime
+
+URL: https://boogle.web.ap.it/docs/uptime/
+
+Boogle requests every monitored project once a minute, confirms a failure with a second request, opens an #OUT issue and emails the team, and closes it when the app answers again.
+
+A project’s uptime, an outage that opens, and how it ends.
+
+The check
+
+projects:check-uptime runs every minute from the scheduler. For each project with uptime monitoring on it requests the health-check URL — or the project URL when there is none — without following redirects:
+
+ an answer below 400 is up; a 4xx, a 5xx, a timeout or a connection error is a failure;
+
+ a failure is confirmed by a second request right away, so a single hiccup does not open an outage;
+
+ projects are checked side by side, ten at a time by default, so a slow site never delays the others;
+
+ every check is stored: when, success, the HTTP status, the response time.
+
+ Point the health check at something cheap and honest. Laravel answers /up out of the box; a route that also touches the database and the cache tells you more.
+
+Outages
+
+When a confirmed failure finds no outage already open for that URL, Boogle opens a ProjectOfflineException with an #OUT code and emails the people of the project. While it lasts, later failures add nothing.
+
+The first successful check closes it: the outage goes to Done by itself, with Service back online; outage lasted 19 minutes in its history, and a recovery email goes out with the duration.
+
+The history
+
+The overview of a project shows thirty days as daily bars — green, amber, orange or red by the share of failed checks — and the last three hours of response times in five-minute buckets, with the checks that failed.
+
+Uptime checks are kept for 45 days and outages for 30, by default: see Retention.
+
+Settings
+
+VariableDefault
+BOOGLE_UPTIME_TIMEOUT10Seconds before a request gives up
+BOOGLE_UPTIME_CONCURRENCY10Projects checked at the same time
+BOOGLE_UPTIME_USER_AGENTBoogle uptime monitor (+…)What the request says it is, for your logs and firewalls
+
+Turn monitoring on or off, and set the health-check URL, per project in Settings.
+
+---
+
+# What’s new in 2.0
+
+URL: https://boogle.web.ap.it/docs/whats-new/
+
+Boogle 2.0: a new panel in React and shadcn/ui with dark mode, two-factor recovery codes, project owners, rate limits, concurrent uptime checks with confirmation, lighter digests and configurable retention.
+
+A new panel
+
+The interface is now a React application on Inertia and shadcn/ui: minimal, fast between pages, and the same everywhere.
+
+ Light, dark or the system’s, from the user menu or Profile → Appearance.
+
+ Dates in your time zone: stored in UTC, shown in the browser’s own.
+
+ A new ⌘K palette with projects, their exception lists, pages, themes and the global search.
+
+ Charts with tooltips for the activity of the dashboard and the response times of a project.
+
+ The API reference is a page of the panel, read from openapi.json: no script from a CDN.
+
+ Errors (403, 404, 429, 500, 503) are pages of the panel too.
+
+ Self-hosted fonts (Geist): no request to a third-party font service.
+
+Triage
+
+ The position in the list (1 / 35) is the one of the list you came from, before opening the exception moved it from Open to Read.
+
+ The installation tab of a new project waits for the first exception and turns green when it arrives.
+
+ Bulk actions take a note too, and handle up to 500 exceptions at a time.
+
+Security
+
+ Recovery codes for two-factor sign-in: eight, stored hashed, shown once, each usable once.
+
+ Turning two-factor off, or making new recovery codes, asks for the password.
+
+ Administrators can turn off two-factor for someone who lost their phone.
+
+ Sign-in and two-factor attempts are throttled (five a minute per address), and so are password resets.
+
+ The forgot-password form no longer tells whether an address has an account.
+
+ The ingestion token is compared in constant time; ingestion is rate limited per project, the admin API per token.
+
+ Security headers on every page, and share links are rate limited and never indexed.
+
+Projects and people
+
+ Owners manage their projects: whoever creates a project can open its settings and installation, rotate its token and delete it — not only administrators.
+
+ Members of a group get the emails of its projects, not only the people assigned to each project.
+
+ Changing someone’s projects keeps the projects they own.
+
+Under the hood
+
+ Uptime checks run side by side (ten at a time by default), and a failure is confirmed by a second request before it opens an outage.
+
+ Digests only look at errors seen recently: the minute-by-minute job no longer grows with the history.
+
+ Retention of exceptions, outages and uptime checks is configurable, and pruned once a night instead of every minute.
+
+ The scheduled commands never overlap.
+
+ Laravel 13.45, Inertia 3, Tailwind 4, Vite 8, React 19, TypeScript; PHP 8.4.
+
+Upgrading from 1.x: see Upgrading to 2.0. The full list is in the changelog.

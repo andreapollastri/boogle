@@ -1,0 +1,41 @@
+# Boogle
+
+> Boogle is an open-source (MIT), self-hosted Laravel application that tracks the exceptions of other Laravel applications and monitors their uptime (andreapollastri/boogle). Monitored apps report through the andreapollastri/boogle-client package; Boogle gives each exception an issue code (#BUG42, #SHOP7, #OUT3 for outages), groups repeated errors, emails digests, checks every project once a minute, and offers fast triage (Open, Read, Fixed, Done), a ⌘K palette, share links, exports as Markdown or AI prompts, an admin API, and self-updates. Version 2.0.0.
+
+Install: `git clone https://github.com/andreapollastri/boogle.git && cd boogle && composer run setup` on a server with PHP 8.4, Composer and Node. The whole documentation as one text file: https://boogle.web.ap.it/llms-full.txt
+
+## Start
+
+- [Documentation](https://boogle.web.ap.it/docs/): The Boogle documentation: install it, connect your Laravel apps, triage exceptions, watch uptime, and run it in production with self-updates.
+- [Quickstart](https://boogle.web.ap.it/docs/quickstart/): Install Boogle on a server with PHP 8.4, Composer and Node: one setup command, the first login, the scheduler, a queue worker, and the first connected app.
+- [Demo data](https://boogle.web.ap.it/docs/demo/): Fill Boogle with a lived-in demo: six projects in three groups, five people, about eighty exceptions with history, past and ongoing outages, and thirty days of uptime checks.
+- [What’s new in 2.0](https://boogle.web.ap.it/docs/whats-new/): Boogle 2.0: a new panel in React and shadcn/ui with dark mode, two-factor recovery codes, project owners, rate limits, concurrent uptime checks with confirmation, lighter digests and configurable retention.
+
+## Use
+
+- [Projects & groups](https://boogle.web.ap.it/docs/projects/): One project per monitored app, owned by whoever creates it; groups share projects with a team and give their issues a prefix such as #SHOP12.
+- [Triage](https://boogle.web.ap.it/docs/exceptions/): How Boogle stores, groups and shows exceptions, the four statuses, the list and its filters, the detail page, keyboard triage with J, K and U, and bulk actions.
+- [Uptime](https://boogle.web.ap.it/docs/uptime/): Boogle requests every monitored project once a minute, confirms a failure with a second request, opens an #OUT issue and emails the team, and closes it when the app answers again.
+- [Notifications](https://boogle.web.ap.it/docs/notifications/): Who gets which email: one digest per error and person per snooze window, outage and recovery alerts, and how to turn them off.
+- [Search & keyboard](https://boogle.web.ap.it/docs/search/): The ⌘K command palette, the global search across every project, issue codes that jump straight to an exception, and the keyboard shortcuts of the panel.
+- [Share links & exports](https://boogle.web.ap.it/docs/sharing/): Copy an exception as Markdown for your tracker or as a prompt for your AI agent, or share it with a read-only link that never shows the affected user.
+
+## Connect
+
+- [Client apps](https://boogle.web.ap.it/docs/client/): Report the exceptions of a Laravel 9 to 13 application to Boogle with andreapollastri/boogle-client: install, configure, register the reporter, test.
+- [Admin API](https://boogle.web.ap.it/docs/api/): The Sanctum-protected admin API of Boogle: projects, groups and exceptions, status changes with notes, tokens, rate limits and the OpenAPI reference.
+
+## Run
+
+- [Production](https://boogle.web.ap.it/docs/production/): Run Boogle on a server: the scheduler in cron, queue workers with Supervisor or systemd, deploying with Cipi or Deployer, and the checklist after a deploy.
+- [Updates](https://boogle.web.ap.it/docs/updates/): Boogle keeps itself up to date: stable or beta channel, nightly or on demand, with a database backup, a boot check and a rollback when a step fails.
+- [Security & privacy](https://boogle.web.ap.it/docs/security/): Users and roles, project owners, two-factor authentication with recovery codes, throttling and rate limits, security headers, and how Boogle keeps sensitive request data out of sight.
+- [Configuration](https://boogle.web.ap.it/docs/configuration/): Every setting of Boogle: database, mail and queue, ingestion rate limit, uptime timeout and concurrency, retention of exceptions, outages and uptime checks, privacy and updates.
+- [Upgrading to 2.0](https://boogle.web.ap.it/docs/upgrading/): Upgrade a Boogle 1.x installation to 2.0: PHP 8.4, the self-updater or a manual deploy, what changes for users and the API, and what stays the same.
+
+## Elsewhere
+
+- [Source and README](https://github.com/andreapollastri/boogle): Boogle on GitHub
+- [Changelog](https://github.com/andreapollastri/boogle/blob/main/CHANGELOG.md)
+- [boogle-client](https://github.com/andreapollastri/boogle-client): the package the monitored apps install
+- [Cipi](https://cipi.sh/): servers and deploys for Laravel, where Boogle runs well

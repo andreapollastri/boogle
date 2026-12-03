@@ -1,0 +1,116 @@
+[
+    {
+        "slug": "404.html",
+        "title": "Page not found",
+        "kicker": "Boogle",
+        "path": "/404.html"
+    },
+    {
+        "slug": "api",
+        "title": "Boogle from {your pipeline}",
+        "kicker": "Docs · Connect",
+        "path": "/docs/api/"
+    },
+    {
+        "slug": "client",
+        "title": "Connect an app in {three lines of .env}",
+        "kicker": "Docs · Connect",
+        "path": "/docs/client/"
+    },
+    {
+        "slug": "configuration",
+        "title": "Every setting, {one page}",
+        "kicker": "Docs · Run",
+        "path": "/docs/configuration/"
+    },
+    {
+        "slug": "demo",
+        "title": "A month of errors, {in one command}",
+        "kicker": "Docs · Start",
+        "path": "/docs/demo/"
+    },
+    {
+        "slug": "docs",
+        "title": "The Boogle documentation",
+        "kicker": "Docs",
+        "path": "/docs/"
+    },
+    {
+        "slug": "exceptions",
+        "title": "See what broke. {Fix it. Move on.}",
+        "kicker": "Docs · Use",
+        "path": "/docs/exceptions/"
+    },
+    {
+        "slug": "home",
+        "title": "Your errors, {on your server.}",
+        "kicker": "Exceptions and uptime for Laravel",
+        "path": "/"
+    },
+    {
+        "slug": "notifications",
+        "title": "One email per error, {not one per event}",
+        "kicker": "Docs · Use",
+        "path": "/docs/notifications/"
+    },
+    {
+        "slug": "production",
+        "title": "Boogle {in production}",
+        "kicker": "Docs · Run",
+        "path": "/docs/production/"
+    },
+    {
+        "slug": "projects",
+        "title": "Projects, groups, {issue codes}",
+        "kicker": "Docs · Use",
+        "path": "/docs/projects/"
+    },
+    {
+        "slug": "quickstart",
+        "title": "Boogle running in {a few minutes}",
+        "kicker": "Docs · Start",
+        "path": "/docs/quickstart/"
+    },
+    {
+        "slug": "search",
+        "title": "⌘K, / and {J K U}",
+        "kicker": "Docs · Use",
+        "path": "/docs/search/"
+    },
+    {
+        "slug": "security",
+        "title": "Your users’ requests, {in good hands}",
+        "kicker": "Docs · Run",
+        "path": "/docs/security/"
+    },
+    {
+        "slug": "sharing",
+        "title": "Markdown for the issue, {a prompt for the agent}",
+        "kicker": "Docs · Use",
+        "path": "/docs/sharing/"
+    },
+    {
+        "slug": "updates",
+        "title": "Updates itself, {safely}",
+        "kicker": "Docs · Run",
+        "path": "/docs/updates/"
+    },
+    {
+        "slug": "upgrading",
+        "title": "From 1.x {to 2.0}",
+        "kicker": "Docs · Run",
+        "path": "/docs/upgrading/"
+    },
+    {
+        "slug": "uptime",
+        "title": "Know it is down {before your users do}",
+        "kicker": "Docs · Use",
+        "path": "/docs/uptime/"
+    },
+    {
+        "slug": "whats-new",
+        "title": "Boogle 2: {a new panel}",
+        "kicker": "What’s new",
+        "path": "/docs/whats-new/"
+    }
+]

@@ -30,7 +30,7 @@ class ExceptionDigest extends Notification implements ShouldQueue
     {
         $exception = $this->latestException;
         $project = $this->project;
-        $url = url('/projects/'.$project->id.'/exceptions/'.$exception->id);
+        $url = route('panel.projects.exceptions.show', [$project->id, $exception->id]);
 
         $code = $exception->issue_code;
         $subject = $code

@@ -7,6 +7,7 @@ use App\Updates\Updater;
 use App\Updates\UpdateState;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class UpdatesPageTest extends TestCase
@@ -42,9 +43,12 @@ class UpdatesPageTest extends TestCase
         $this->actingAs(User::factory()->create(['is_admin' => true]))
             ->get(route('panel.updates.index'))
             ->assertOk()
-            ->assertSee('1.0.0')
-            ->assertSee('Stable releases')
-            ->assertSee('The scheduler has not run in the last few minutes');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('updates')
+                ->where('version', '1.0.0')
+                ->where('channel', 'stable')
+                ->where('managed', true)
+                ->where('schedulerRunning', false));
     }
 
     public function test_an_administrator_asks_for_an_update_the_scheduler_starts(): void
@@ -83,7 +87,8 @@ class UpdatesPageTest extends TestCase
         config(['updates.enabled' => false]);
         $admin = User::factory()->create(['is_admin' => true]);
 
-        $this->actingAs($admin)->get(route('panel.updates.index'))->assertOk()->assertSee('Updates are off on this installation');
+        $this->actingAs($admin)->get(route('panel.updates.index'))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('enabled', false)->where('managed', false));
         $this->actingAs($admin)->post(route('panel.updates.update'))->assertNotFound();
     }
 }

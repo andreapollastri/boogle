@@ -1,26 +1,29 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "andreapollastri/boogle",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "description": "Self-hosted exception tracking and uptime monitoring for Laravel applications.",
+    "keywords": ["laravel", "exceptions", "error-tracking", "uptime", "monitoring", "self-hosted"],
+    "homepage": "https://boogle.web.ap.it",
     "license": "MIT",
     "require": {
-        "php": "^8.3",
-        "andreapollastri/checkpoint": "^1.1.8",
+        "php": "^8.4",
+        "andreapollastri/checkpoint": "^1.3",
         "bacon/bacon-qr-code": "^3.1.1",
-        "laravel/framework": "^13.35",
-        "laravel/sanctum": "^4.3.3",
-        "laravel/tinker": "^3.0.2",
-        "pragmarx/google2fa-laravel": "^3.0.1"
+        "inertiajs/inertia-laravel": "^3.8",
+        "laravel/framework": "^13.45",
+        "laravel/sanctum": "^4.5",
+        "laravel/tinker": "^3.2",
+        "pragmarx/google2fa-laravel": "^3.0.1",
+        "tightenco/ziggy": "^2.7"
     },
     "require-dev": {
         "fakerphp/faker": "^1.24.1",
-        "laravel/pail": "^1.2.7",
-        "laravel/pint": "^1.32.1",
+        "laravel/pail": "^1.3",
+        "laravel/pint": "^1.32.3",
         "mockery/mockery": "^1.6.15",
-        "nunomaduro/collision": "^8.9.5",
-        "phpunit/phpunit": "^13.4.1"
+        "nunomaduro/collision": "^8.9.6",
+        "phpunit/phpunit": "^13.4.8"
     },
     "autoload": {
         "psr-4": {
@@ -40,12 +43,15 @@
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
             "@php artisan key:generate",
             "@php artisan migrate --force",
-            "npm install --ignore-scripts",
+            "npm ci --ignore-scripts",
             "npm run build"
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1 --timeout=0\" \"php artisan pail --timeout=0\" \"npm run dev\" --names=server,queue,logs,vite --kill-others"
+            "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74,#86efac\" \"php artisan serve\" \"php artisan queue:listen --tries=1 --timeout=0\" \"php artisan schedule:work\" \"php artisan pail --timeout=0\" \"npm run dev\" --names=server,queue,schedule,logs,vite --kill-others"
+        ],
+        "lint": [
+            "pint"
         ],
         "test": [
             "@php artisan config:clear --ansi",
@@ -80,7 +86,6 @@
         "preferred-install": "dist",
         "sort-packages": true,
         "allow-plugins": {
-            "pestphp/pest-plugin": true,
             "php-http/discovery": true
         }
     },

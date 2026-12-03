@@ -7,6 +7,7 @@ use App\Models\ExceptionStatusEvent;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class ExceptionTriageTest extends TestCase
@@ -45,7 +46,12 @@ class ExceptionTriageTest extends TestCase
 
         $this->get(route('panel.projects.exceptions.show', [$this->project, $exception]))
             ->assertOk()
-            ->assertSee('Viewed');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('projects/exceptions/show')
+                ->where('exception.status', 'READ')
+                ->where('history.0.source', 'view')
+                ->where('history.0.from', 'OPEN')
+                ->where('history.0.to', 'READ'));
 
         $this->assertSame(ExceptionRecord::STATUS_READ, $exception->fresh()->status);
         $this->assertDatabaseHas('exception_status_events', [
@@ -83,10 +89,12 @@ class ExceptionTriageTest extends TestCase
 
         $this->get(route('panel.projects.exceptions.index', [$this->project, 'grouped' => 1]))
             ->assertOk()
-            ->assertSee('#BUG103')
-            ->assertDontSee('#BUG101')
-            ->assertDontSee('#BUG102')
-            ->assertSee('×3');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('projects/exceptions/index')
+                ->has('exceptions.data', 1)
+                ->where('exceptions.data.0.issue_code', '#BUG103')
+                ->where('exceptions.data.0.seen', 3)
+                ->where('filters.grouped', true));
     }
 
     public function test_the_detail_page_links_to_newer_and_older_exceptions_of_the_last_list(): void
@@ -99,8 +107,12 @@ class ExceptionTriageTest extends TestCase
 
         $this->get(route('panel.projects.exceptions.show', [$this->project, $newest]))
             ->assertOk()
-            ->assertSee(route('panel.projects.exceptions.show', [$this->project, $oldest]), false)
-            ->assertDontSee(route('panel.projects.exceptions.show', [$this->project, $middle]).'"', false);
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('list.newer', null)
+                ->where('list.older.id', $oldest->id)
+                ->where('list.position', 1)
+                ->where('list.total', 2)
+                ->where('list.query', ['status' => 'OPEN']));
     }
 
     public function test_updating_the_status_can_jump_to_the_next_exception(): void

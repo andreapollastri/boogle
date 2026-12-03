@@ -128,4 +128,22 @@ class PanelAccessTest extends TestCase
         $exception->unpublish();
         $this->get('/e/whatever')->assertNotFound();
     }
+
+    public function test_history_is_encrypted_only_in_a_secure_context(): void
+    {
+        // The page object leaves encryptHistory out when it is off.
+        $encrypted = fn (string $url): bool => json_decode(
+            html_entity_decode((string) preg_replace('/^.*<script data-page="app" type="application\/json">(.*?)<\/script>.*$/s', '$1', $this->get($url)->assertOk()->getContent())),
+            true
+        )['encryptHistory'] ?? false;
+
+        // Web Crypto, which encrypts the history, exists only on HTTPS and on localhost.
+        $this->assertTrue($encrypted('http://localhost/login'));
+        $this->assertTrue($encrypted('https://boogle.example.com/login'));
+        $this->assertFalse($encrypted('http://boogle.example.com/login'));
+        $this->assertFalse($encrypted('http://192.168.1.20/login'));
+
+        config(['inertia.history.encrypt' => false]);
+        $this->assertFalse($encrypted('https://boogle.example.com/login'));
+    }
 }

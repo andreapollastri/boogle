@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -109,6 +110,22 @@ class Project extends Model
             ->exists();
 
         return $offline ? 'offline' : 'online';
+    }
+
+    /**
+     * The people told about this project's errors and outages: its members and the members of its
+     * group (the group's owner and the users assigned to it), each once.
+     *
+     * @return Collection<int, User>
+     */
+    public function notifiableUsers(): Collection
+    {
+        $this->loadMissing(['users', 'group.user', 'group.assignedUsers']);
+
+        return $this->users
+            ->concat($this->group ? collect([$this->group->user])->filter()->concat($this->group->assignedUsers) : [])
+            ->unique('id')
+            ->values();
     }
 
     public function getOpenExceptionsCountAttribute(): int

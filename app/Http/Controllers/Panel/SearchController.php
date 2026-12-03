@@ -3,9 +3,14 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
+use App\Http\Presenters\ExceptionPresenter;
+use App\Http\Presenters\ProjectPresenter;
 use App\Models\ExceptionRecord;
 use App\Support\ExceptionFilters;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class SearchController extends Controller
 {
@@ -13,13 +18,13 @@ class SearchController extends Controller
      * Search across every project the user can access. An issue code with a single match
      * (e.g. "#SHOP42") jumps straight to the exception.
      */
-    public function __invoke(Request $request)
+    public function __invoke(Request $request): Response|RedirectResponse
     {
         $term = trim($request->string('q')->toString());
         $user = $request->user();
 
         if ($term === '') {
-            return view('panel.search', ['term' => $term, 'projects' => collect(), 'exceptions' => null]);
+            return Inertia::render('search', ['term' => '', 'projects' => [], 'exceptions' => null]);
         }
 
         $exceptions = ExceptionFilters::applySearch(
@@ -43,10 +48,23 @@ class SearchController extends Controller
         $projects = $user->accessibleProjectsQuery()
             ->where(fn ($q) => $q->where('title', 'like', $like)->orWhere('url', 'like', $like))
             ->withHealth()
+            ->with('group:id,title')
             ->orderBy('title')
             ->limit(10)
             ->get();
 
-        return view('panel.search', compact('term', 'projects', 'exceptions'));
+        return Inertia::render('search', [
+            'term' => $term,
+            'projects' => $projects->map(fn ($p) => ProjectPresenter::card($p))->all(),
+            'exceptions' => [
+                'data' => $exceptions->getCollection()->map(fn ($e) => ExceptionPresenter::row($e))->all(),
+                'from' => $exceptions->firstItem(),
+                'to' => $exceptions->lastItem(),
+                'total' => $exceptions->total(),
+                'current_page' => $exceptions->currentPage(),
+                'last_page' => $exceptions->lastPage(),
+                'links' => $exceptions->linkCollection()->all(),
+            ],
+        ]);
     }
 }

@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Boogle API",
-    "version": "1.3.0",
-    "description": "Boogle exposes `POST /api/log` for monitored apps (project key + API token) and a Sanctum **admin** API under `/api/admin` (requires `Bearer` token and `is_admin` on the user; non-admins receive **403**). Projects, groups, and issues support optional group-based issue codes (`#BUG12`, custom prefix, or `#OUT` for uptime)."
+    "version": "2.0.0",
+    "description": "Boogle exposes `POST /api/log` for monitored apps (project key + API token) and a Sanctum **admin** API under `/api/admin` (requires `Bearer` token and `is_admin` on the user; non-admins receive **403**). Projects, groups, and issues support optional group-based issue codes (`#BUG12`, custom prefix, or `#OUT` for uptime). Ingestion is rate limited per project key (`BOOGLE_INGEST_PER_MINUTE`, 600 a minute by default) and the admin API per token (120 a minute); past the limit the answer is **429**."
   },
   "servers": [
     {
@@ -41,37 +41,80 @@
         "type": "object",
         "description": "Nested group on project responses",
         "properties": {
-          "id": { "type": "string", "format": "uuid" },
-          "title": { "type": "string" }
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          }
         }
       },
       "UserBrief": {
         "type": "object",
         "description": "User attached to a status event (2FA secrets are never included)",
         "properties": {
-          "id": { "type": "string", "format": "uuid" },
-          "name": { "type": "string" },
-          "email": { "type": "string", "format": "email" }
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          }
         }
       },
       "ExceptionStatusEvent": {
         "type": "object",
         "properties": {
-          "id": { "type": "string", "format": "uuid" },
-          "exception_id": { "type": "string", "format": "uuid" },
-          "user_id": { "type": "string", "format": "uuid", "nullable": true },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exception_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
           "source": {
             "type": "string",
             "description": "Where the change originated (e.g. `api`, `panel`)",
-            "enum": ["api", "panel", "bulk", "system", "view"]
+            "enum": [
+              "api",
+              "panel",
+              "bulk",
+              "system",
+              "view"
+            ]
           },
-          "from_status": { "type": "string" },
-          "to_status": { "type": "string" },
-          "comment": { "type": "string", "nullable": true },
-          "created_at": { "type": "string", "format": "date-time" },
+          "from_status": {
+            "type": "string"
+          },
+          "to_status": {
+            "type": "string"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
           "user": {
             "nullable": true,
-            "allOf": [{ "$ref": "#/components/schemas/UserBrief" }]
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserBrief"
+              }
+            ]
           }
         }
       },
@@ -106,7 +149,11 @@
           },
           "group": {
             "nullable": true,
-            "allOf": [{ "$ref": "#/components/schemas/GroupRef" }],
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GroupRef"
+              }
+            ],
             "description": "Present when the project belongs to a group (list/show/update responses)"
           },
           "key": {
@@ -212,7 +259,9 @@
           },
           "status_events": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/ExceptionStatusEvent" },
+            "items": {
+              "$ref": "#/components/schemas/ExceptionStatusEvent"
+            },
             "description": "Status change history (present on single-exception GET and after status PATCH)"
           }
         }
@@ -267,10 +316,17 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "status": { "type": "string", "enum": ["ok"] }
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    }
                   }
                 },
-                "example": { "status": "ok" }
+                "example": {
+                  "status": "ok"
+                }
               }
             }
           },
@@ -278,11 +334,25 @@
             "description": "Invalid `key` / `token`",
             "content": {
               "application/json": {
-                "example": { "error": "Invalid project credentials." }
+                "example": {
+                  "error": "Invalid project credentials."
+                }
               }
             }
           },
-          "422": { "description": "Validation error (e.g. missing `exception`)" }
+          "422": {
+            "description": "Validation error (e.g. missing `exception`)"
+          },
+          "429": {
+            "description": "Too many reports from this project key in the last minute",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Too many reports: slow down."
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -308,7 +378,10 @@
                       "uptime_url": "https://boogle.app/health",
                       "description": "Main production app",
                       "group_id": "2f189df3-52ce-41e3-b8c6-6c211c4d8f27",
-                      "group": { "id": "2f189df3-52ce-41e3-b8c6-6c211c4d8f27", "title": "Core services" },
+                      "group": {
+                        "id": "2f189df3-52ce-41e3-b8c6-6c211c4d8f27",
+                        "title": "Core services"
+                      },
                       "key": "PROJECT_KEY",
                       "api_token": "PROJECT_API_TOKEN"
                     }
@@ -317,8 +390,15 @@
               }
             }
           },
-          "401": { "description": "Unauthenticated" },
-          "403": { "description": "Authenticated user is not an admin" }
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Authenticated user is not an admin"
+          },
+          "429": {
+            "description": "Too many requests with this token in the last minute"
+          }
         }
       },
       "post": {
@@ -390,9 +470,18 @@
               }
             }
           },
-          "401": { "description": "Unauthenticated" },
-          "403": { "description": "Authenticated user is not an admin" },
-          "422": { "description": "Validation error" }
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Authenticated user is not an admin"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "429": {
+            "description": "Too many requests with this token in the last minute"
+          }
         }
       }
     },
@@ -432,8 +521,15 @@
               }
             }
           },
-          "401": { "description": "Unauthenticated" },
-          "403": { "description": "Authenticated user is not an admin" }
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Authenticated user is not an admin"
+          },
+          "429": {
+            "description": "Too many requests with this token in the last minute"
+          }
         }
       },
       "patch": {
@@ -509,9 +605,18 @@
               }
             }
           },
-          "401": { "description": "Unauthenticated" },
-          "403": { "description": "Authenticated user is not an admin" },
-          "422": { "description": "Validation error" }
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Authenticated user is not an admin"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "429": {
+            "description": "Too many requests with this token in the last minute"
+          }
         }
       },
       "delete": {
@@ -540,8 +645,15 @@
               }
             }
           },
-          "401": { "description": "Unauthenticated" },
-          "403": { "description": "Authenticated user is not an admin" }
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Authenticated user is not an admin"
+          },
+          "429": {
+            "description": "Too many requests with this token in the last minute"
+          }
         }
       }
     },
@@ -571,8 +683,15 @@
               }
             }
           },
-          "401": { "description": "Unauthenticated" },
-          "403": { "description": "Authenticated user is not an admin" }
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Authenticated user is not an admin"
+          },
+          "429": {
+            "description": "Too many requests with this token in the last minute"
+          }
         }
       },
       "post": {
@@ -586,10 +705,17 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["title"],
+                "required": [
+                  "title"
+                ],
                 "properties": {
-                  "title": { "type": "string" },
-                  "description": { "type": "string", "nullable": true },
+                  "title": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string",
+                    "nullable": true
+                  },
                   "issue_prefix": {
                     "type": "string",
                     "nullable": true,
@@ -619,9 +745,18 @@
               }
             }
           },
-          "401": { "description": "Unauthenticated" },
-          "403": { "description": "Authenticated user is not an admin" },
-          "422": { "description": "Validation error (invalid `issue_prefix` or rules)" }
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Authenticated user is not an admin"
+          },
+          "422": {
+            "description": "Validation error (invalid `issue_prefix` or rules)"
+          },
+          "429": {
+            "description": "Too many requests with this token in the last minute"
+          }
         }
       }
     },
@@ -656,8 +791,15 @@
               }
             }
           },
-          "401": { "description": "Unauthenticated" },
-          "403": { "description": "Authenticated user is not an admin" }
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Authenticated user is not an admin"
+          },
+          "429": {
+            "description": "Too many requests with this token in the last minute"
+          }
         }
       },
       "patch": {
@@ -681,9 +823,17 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "title": { "type": "string" },
-                  "description": { "type": "string", "nullable": true },
-                  "issue_prefix": { "type": "string", "nullable": true }
+                  "title": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "issue_prefix": {
+                    "type": "string",
+                    "nullable": true
+                  }
                 }
               },
               "example": {
@@ -709,9 +859,18 @@
               }
             }
           },
-          "401": { "description": "Unauthenticated" },
-          "403": { "description": "Authenticated user is not an admin" },
-          "422": { "description": "Validation error" }
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Authenticated user is not an admin"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "429": {
+            "description": "Too many requests with this token in the last minute"
+          }
         }
       },
       "delete": {
@@ -740,8 +899,15 @@
               }
             }
           },
-          "401": { "description": "Unauthenticated" },
-          "403": { "description": "Authenticated user is not an admin" }
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Authenticated user is not an admin"
+          },
+          "429": {
+            "description": "Too many requests with this token in the last minute"
+          }
         }
       }
     },
@@ -788,7 +954,10 @@
                     {
                       "id": "4a447f79-fbd2-4de8-b96c-04528ab8fe03",
                       "project_id": "e2fa2ce4-b8a2-4f5a-973d-f89a8ff3f4c0",
-                      "project": { "id": "e2fa2ce4-b8a2-4f5a-973d-f89a8ff3f4c0", "title": "Boogle API" },
+                      "project": {
+                        "id": "e2fa2ce4-b8a2-4f5a-973d-f89a8ff3f4c0",
+                        "title": "Boogle API"
+                      },
                       "exception": "ProjectOfflineException",
                       "error": "Uptime check failed with HTTP status 503.",
                       "file": null,
@@ -802,8 +971,15 @@
               }
             }
           },
-          "401": { "description": "Unauthenticated" },
-          "403": { "description": "Authenticated user is not an admin" }
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Authenticated user is not an admin"
+          },
+          "429": {
+            "description": "Too many requests with this token in the last minute"
+          }
         }
       }
     },
@@ -828,7 +1004,12 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": ["OPEN", "READ", "FIXED", "DONE"]
+              "enum": [
+                "OPEN",
+                "READ",
+                "FIXED",
+                "DONE"
+              ]
             }
           }
         ],
@@ -853,8 +1034,15 @@
               }
             }
           },
-          "401": { "description": "Unauthenticated" },
-          "403": { "description": "Authenticated user is not an admin" }
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Authenticated user is not an admin"
+          },
+          "429": {
+            "description": "Too many requests with this token in the last minute"
+          }
         }
       }
     },
@@ -894,16 +1082,27 @@
                   "error": "Uptime check failed with HTTP status 503.",
                   "status": "OPEN",
                   "issue_code": "#OUT1",
-                  "raw_exception": { "class": "ProjectOfflineException" },
+                  "raw_exception": {
+                    "class": "ProjectOfflineException"
+                  },
                   "status_events": [],
                   "created_at": "2026-04-25T15:20:00Z"
                 }
               }
             }
           },
-          "401": { "description": "Unauthenticated" },
-          "403": { "description": "Authenticated user is not an admin" },
-          "404": { "description": "Project/exception mismatch or not found" }
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Authenticated user is not an admin"
+          },
+          "404": {
+            "description": "Project/exception mismatch or not found"
+          },
+          "429": {
+            "description": "Too many requests with this token in the last minute"
+          }
         }
       }
     },
@@ -986,10 +1185,21 @@
               }
             }
           },
-          "401": { "description": "Unauthenticated" },
-          "403": { "description": "Authenticated user is not an admin" },
-          "404": { "description": "Project/exception mismatch or not found" },
-          "422": { "description": "Validation error" }
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Authenticated user is not an admin"
+          },
+          "404": {
+            "description": "Project/exception mismatch or not found"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "429": {
+            "description": "Too many requests with this token in the last minute"
+          }
         }
       }
     }

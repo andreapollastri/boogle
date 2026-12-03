@@ -3,46 +3,65 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class ProfileController extends Controller
 {
-    public function edit(Request $request)
+    public function edit(Request $request): Response
     {
         $user = $request->user();
-        $pendingSecret = $request->session()->get('auth.2fa.pending_secret');
-        $qrCode = null;
+        $pending = $request->session()->get('auth.2fa.pending_secret');
 
-        if ($pendingSecret) {
-            $qrCode = app('pragmarx.google2fa')->getQRCodeInline(
-                config('app.name'),
-                $user->email,
-                $pendingSecret
-            );
-        }
-
-        return view('panel.profile', [
-            'user' => $user,
-            'pendingTwoFactorSecret' => $pendingSecret,
-            'twoFactorQrCode' => $qrCode,
-            'apiTokens' => $user->tokens()->latest()->get(),
+        return Inertia::render('profile', [
+            'profile' => [
+                'name' => $user->name,
+                'email' => $user->email,
+                'is_admin' => $user->isAdmin(),
+            ],
+            'notifications' => $user->notificationSettings(),
+            'twoFactor' => [
+                'enabled' => $user->hasTwoFactorEnabled(),
+                'enabled_at' => $user->google2fa_enabled_at?->toIso8601String(),
+                'recovery_codes_left' => $user->recoveryCodesLeft(),
+                'pending' => $pending ? [
+                    'secret' => $pending,
+                    'qr' => $this->qrCode(app('pragmarx.google2fa')->getQRCodeUrl(config('app.name'), $user->email, $pending)),
+                ] : null,
+            ],
+            'tokens' => $user->tokens()->latest()->get()->map(fn ($token) => [
+                'id' => $token->id,
+                'name' => $token->name,
+                'created_at' => $token->created_at?->toIso8601String(),
+                'last_used_at' => $token->last_used_at?->toIso8601String(),
+            ])->all(),
+            // Shown once, right after they are made.
+            'plainToken' => $request->session()->get('plain_token'),
+            'recoveryCodes' => $request->session()->get('recovery_codes'),
         ]);
     }
 
-    public function update(Request $request)
+    public function update(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'unique:users,email,'.$request->user()->id],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email,'.$request->user()->id],
         ]);
 
         $request->user()->update($data);
 
-        return back()->with('success', 'Profile updated.');
+        return back()->with('success', 'Profile saved.');
     }
 
-    public function updatePassword(Request $request)
+    public function updatePassword(Request $request): RedirectResponse
     {
         $request->validate([
             'current_password' => ['required', 'current_password'],
@@ -54,20 +73,19 @@ class ProfileController extends Controller
         return back()->with('success', 'Password updated.');
     }
 
-    public function updateNotifications(Request $request)
+    public function updateNotifications(Request $request): RedirectResponse
     {
         $settings = $request->validate([
-            'notifications' => ['array'],
-            'notifications.mail' => ['nullable', 'boolean'],
-            'notifications.snooze_minutes' => ['required', 'integer', 'min:1', 'max:1440'],
+            'mail' => ['required', 'boolean'],
+            'snooze_minutes' => ['required', 'integer', 'min:1', 'max:1440'],
         ]);
 
         $user = $request->user();
         $user->update([
             'settings' => array_merge($user->settings ?? [], [
                 'notifications' => [
-                    'mail' => (bool) ($settings['notifications']['mail'] ?? false),
-                    'snooze_minutes' => (int) ($settings['notifications']['snooze_minutes'] ?? 15),
+                    'mail' => (bool) $settings['mail'],
+                    'snooze_minutes' => (int) $settings['snooze_minutes'],
                 ],
             ]),
         ]);
@@ -75,27 +93,19 @@ class ProfileController extends Controller
         return back()->with('success', 'Notification preferences saved.');
     }
 
-    public function enableTwoFactor(Request $request)
+    public function enableTwoFactor(Request $request): RedirectResponse
     {
-        $user = $request->user();
-
-        if ($user->hasTwoFactorEnabled()) {
-            return back()->with('error', 'Two-factor authentication is already enabled.');
+        if ($request->user()->hasTwoFactorEnabled()) {
+            return back()->with('error', 'Two-factor authentication is already on.');
         }
 
         $request->session()->put('auth.2fa.pending_secret', app('pragmarx.google2fa')->generateSecretKey());
 
-        return back()->with('success', 'Scan the QR code and confirm with a one-time code.');
+        return back();
     }
 
-    public function confirmTwoFactor(Request $request)
+    public function confirmTwoFactor(Request $request): RedirectResponse
     {
-        if ($request->has('cancel_setup')) {
-            $request->session()->forget('auth.2fa.pending_secret');
-
-            return back()->with('success', 'Two-factor setup cancelled.');
-        }
-
         $data = $request->validate([
             'code' => ['required', 'string', 'max:12'],
         ]);
@@ -103,36 +113,50 @@ class ProfileController extends Controller
         $secret = $request->session()->get('auth.2fa.pending_secret');
 
         if (! $secret) {
-            return back()->with('error', 'No pending 2FA setup found. Start the setup again.');
+            return back()->with('error', 'The setup expired. Start it again.');
         }
 
-        $normalizedCode = preg_replace('/\s+/', '', $data['code']);
-        $isValid = app('pragmarx.google2fa')->verifyKey($secret, $normalizedCode);
-
-        if (! $isValid) {
-            return back()->withErrors(['code' => 'Invalid authentication code.'])->withInput();
+        if (! app('pragmarx.google2fa')->verifyKey($secret, preg_replace('/\s+/', '', $data['code']))) {
+            throw ValidationException::withMessages(['code' => 'Invalid authentication code.']);
         }
 
-        $request->user()->update([
+        $user = $request->user();
+        $user->update([
             'google2fa_secret' => encrypt($secret),
             'google2fa_enabled_at' => now(),
-            'google2fa_recovery_codes' => null,
         ]);
+        $codes = $user->regenerateRecoveryCodes();
 
         $request->session()->forget('auth.2fa.pending_secret');
+        $request->session()->put('auth.2fa.passed', true);
 
-        return back()->with('success', 'Two-factor authentication enabled.');
+        return back()
+            ->with('success', 'Two-factor authentication is on. Keep the recovery codes somewhere safe.')
+            ->with('recovery_codes', $codes);
     }
 
-    public function cancelTwoFactorSetup(Request $request)
+    public function regenerateRecoveryCodes(Request $request): RedirectResponse
+    {
+        $request->validate(['password' => ['required', 'current_password']]);
+
+        abort_unless($request->user()->hasTwoFactorEnabled(), 404);
+
+        return back()
+            ->with('success', 'New recovery codes: the old ones no longer work.')
+            ->with('recovery_codes', $request->user()->regenerateRecoveryCodes());
+    }
+
+    public function cancelTwoFactorSetup(Request $request): RedirectResponse
     {
         $request->session()->forget('auth.2fa.pending_secret');
 
-        return back()->with('success', 'Two-factor setup cancelled.');
+        return back();
     }
 
-    public function disableTwoFactor(Request $request)
+    public function disableTwoFactor(Request $request): RedirectResponse
     {
+        $request->validate(['password' => ['required', 'current_password']]);
+
         $request->user()->update([
             'google2fa_secret' => null,
             'google2fa_enabled_at' => null,
@@ -142,10 +166,10 @@ class ProfileController extends Controller
         $request->session()->forget('auth.2fa.pending_secret');
         $request->session()->put('auth.2fa.passed', true);
 
-        return back()->with('success', 'Two-factor authentication disabled.');
+        return back()->with('success', 'Two-factor authentication is off.');
     }
 
-    public function createApiToken(Request $request)
+    public function createApiToken(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'token_name' => ['required', 'string', 'max:255'],
@@ -154,14 +178,22 @@ class ProfileController extends Controller
         $token = $request->user()->createToken($data['token_name']);
 
         return back()
-            ->with('success', 'API token created.')
+            ->with('success', 'API token created: copy it now, it is shown only once.')
             ->with('plain_token', $token->plainTextToken);
     }
 
-    public function revokeApiToken(Request $request, int $tokenId)
+    public function revokeApiToken(Request $request, int $tokenId): RedirectResponse
     {
         $request->user()->tokens()->where('id', $tokenId)->delete();
 
         return back()->with('success', 'API token revoked.');
+    }
+
+    private function qrCode(string $url): string
+    {
+        $svg = (new Writer(new ImageRenderer(new RendererStyle(192, 1), new SvgImageBackEnd)))->writeString($url);
+
+        // Without the XML prolog, so it can be inlined.
+        return trim(substr($svg, strpos($svg, '<svg')));
     }
 }
