@@ -27,7 +27,7 @@ class ProjectOfflineAlert extends Notification implements ShouldQueue
     {
         $project = $this->project;
         $exception = $this->exception;
-        $url = url('/projects/'.$project->id.'/exceptions/'.$exception->id);
+        $url = route('panel.projects.exceptions.show', [$project->id, $exception->id]);
         $code = $exception->issue_code;
         $subject = $code
             ? "[Boogle] 🔴 {$code} — {$project->title} is offline"

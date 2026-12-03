@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
@@ -110,6 +112,17 @@ class User extends Authenticatable
             ->exists();
     }
 
+    public function ownsProject(Project $project): bool
+    {
+        return $project->users()
+            ->where('users.id', $this->id)
+            ->wherePivot('is_owner', true)
+            ->exists();
+    }
+
+    /**
+     * @return array{mail: bool, snooze_minutes: int}
+     */
     public function notificationSettings(): array
     {
         $defaults = ['mail' => true, 'snooze_minutes' => 15];
@@ -117,8 +130,56 @@ class User extends Authenticatable
         return array_merge($defaults, ($this->settings['notifications'] ?? []));
     }
 
+    public function wantsMail(): bool
+    {
+        return (bool) ($this->notificationSettings()['mail'] ?? true);
+    }
+
     public function hasTwoFactorEnabled(): bool
     {
         return ! empty($this->google2fa_secret) && $this->google2fa_enabled_at !== null;
+    }
+
+    /**
+     * New one-time recovery codes for two-factor sign-in: stored hashed, returned in clear once.
+     *
+     * @return list<string>
+     */
+    public function regenerateRecoveryCodes(int $count = 8): array
+    {
+        $codes = collect(range(1, $count))
+            ->map(fn (): string => Str::lower(Str::random(5).'-'.Str::random(5)))
+            ->all();
+
+        $this->forceFill([
+            'google2fa_recovery_codes' => array_map(fn (string $code): string => Hash::make($code), $codes),
+        ])->save();
+
+        return $codes;
+    }
+
+    public function recoveryCodesLeft(): int
+    {
+        return count($this->google2fa_recovery_codes ?? []);
+    }
+
+    /**
+     * Use a recovery code: true when it matches one that was not used yet, which is then spent.
+     */
+    public function useRecoveryCode(string $code): bool
+    {
+        $code = Str::lower(trim($code));
+        $hashes = $this->google2fa_recovery_codes ?? [];
+
+        foreach ($hashes as $index => $hash) {
+            if (is_string($hash) && Hash::check($code, $hash)) {
+                unset($hashes[$index]);
+                $this->forceFill(['google2fa_recovery_codes' => array_values($hashes)])->save();
+
+                return true;
+            }
+        }
+
+        return false;
     }
 }

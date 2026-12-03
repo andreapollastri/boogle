@@ -28,7 +28,7 @@ class ProjectOnlineAlert extends Notification implements ShouldQueue
         $project = $this->project;
         $exception = $this->exception;
         $pingUrl = $project->uptime_url ?: $project->url;
-        $url = url('/projects/'.$project->id.'/exceptions/'.$exception->id);
+        $url = route('panel.projects.exceptions.show', [$project->id, $exception->id]);
         $code = $exception->issue_code;
         $subject = $code
             ? "[Boogle] 🟢 {$code} — {$project->title} is back online"

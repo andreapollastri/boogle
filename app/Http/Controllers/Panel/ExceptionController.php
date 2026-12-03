@@ -3,19 +3,25 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
+use App\Http\Presenters\ExceptionPresenter;
+use App\Http\Presenters\ProjectPresenter;
 use App\Models\ExceptionRecord;
 use App\Models\ExceptionStatusEvent;
 use App\Models\Project;
 use App\Support\ExceptionFilters;
 use Illuminate\Contracts\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class ExceptionController extends Controller
 {
-    public function index(Request $request, Project $project)
+    public function index(Request $request, Project $project): Response
     {
-        $this->authorize($request, $project);
+        Gate::authorize('view', $project);
 
         $request->validate([
             'date_from' => ['nullable', 'date'],
@@ -55,32 +61,46 @@ class ExceptionController extends Controller
             ? $project->exceptions()->where('fingerprint', $filters->fingerprint)->latest('created_at')->first()
             : null;
 
-        return view('panel.exceptions.index', compact('project', 'exceptions', 'counts', 'filters', 'seen', 'sameAs'));
+        return Inertia::render('projects/exceptions/index', [
+            'project' => ProjectPresenter::header($project, $request->user()),
+            'exceptions' => [
+                'data' => $exceptions->getCollection()
+                    ->map(fn (ExceptionRecord $e) => ExceptionPresenter::row($e, (int) ($seen[$e->fingerprint] ?? 1)))
+                    ->all(),
+                'from' => $exceptions->firstItem(),
+                'to' => $exceptions->lastItem(),
+                'total' => $exceptions->total(),
+                'current_page' => $exceptions->currentPage(),
+                'last_page' => $exceptions->lastPage(),
+                'links' => $exceptions->linkCollection()->all(),
+            ],
+            'counts' => $counts,
+            'filters' => $filters->toArray(),
+            'sameAs' => $sameAs?->issue_code,
+        ]);
     }
 
-    public function show(Request $request, Project $project, ExceptionRecord $exception)
+    public function show(Request $request, Project $project, ExceptionRecord $exception): Response
     {
-        $this->authorize($request, $project);
+        Gate::authorize('view', $project);
         abort_if($exception->project_id !== $project->id, 404);
 
+        // Where it sits in the list the user came from, before opening it moves it from OPEN to READ.
+        $filters = $this->rememberedFilters($request, $project);
+        $neighbours = $this->neighbours($project, $exception, $filters);
+
         if ($exception->status === ExceptionRecord::STATUS_OPEN) {
-            $exception->markAs(
-                ExceptionRecord::STATUS_READ,
-                $request->user(),
-                null,
-                true,
-                ExceptionStatusEvent::SOURCE_VIEW
-            );
+            $exception->markAs(ExceptionRecord::STATUS_READ, $request->user(), null, true, ExceptionStatusEvent::SOURCE_VIEW);
         }
 
         // Loaded after the automatic OPEN → READ transition so the history includes it.
-        $exception->load(['statusEvents.user']);
+        $exception->load(['statusEvents.user', 'project']);
 
         $similar = $exception->fingerprint
             ? $project->exceptions()->where('fingerprint', $exception->fingerprint)
             : $project->exceptions()->where('exception', $exception->exception);
 
-        $similarStats = (clone $similar)
+        $stats = (clone $similar)
             ->selectRaw('COUNT(*) as total, MIN(created_at) as first_seen, MAX(created_at) as last_seen')
             ->first();
 
@@ -88,53 +108,57 @@ class ExceptionController extends Controller
             ->whereKeyNot($exception->id)
             ->orderByDesc('created_at')
             ->limit(8)
-            ->get(['id', 'status', 'created_at', 'issue_prefix', 'issue_number']);
+            ->get(['id', 'project_id', 'status', 'created_at', 'issue_prefix', 'issue_number']);
 
-        $filters = $this->rememberedFilters($request, $project);
-        $neighbours = $this->neighbours($project, $exception, $filters);
-
-        return view('panel.exceptions.show', [
-            'project' => $project,
-            'exception' => $exception,
-            'occurrences' => $occurrences,
+        return Inertia::render('projects/exceptions/show', [
+            'project' => ProjectPresenter::header($project, $request->user()),
+            'exception' => ExceptionPresenter::detail($exception),
+            'history' => ExceptionPresenter::history($exception),
+            'occurrences' => $occurrences->map(fn (ExceptionRecord $o) => [
+                'id' => $o->id,
+                'issue_code' => $o->issue_code,
+                'status' => $o->status,
+                'created_at' => $o->created_at?->toIso8601String(),
+            ])->all(),
             'similar' => [
-                'total' => (int) ($similarStats->total ?? 1),
-                'first_seen' => $similarStats?->first_seen ? Carbon::parse($similarStats->first_seen) : $exception->created_at,
-                'last_seen' => $similarStats?->last_seen ? Carbon::parse($similarStats->last_seen) : $exception->created_at,
+                'total' => (int) ($stats->total ?? 1),
+                'first_seen' => ($stats?->first_seen ? Carbon::parse($stats->first_seen) : $exception->created_at)->toIso8601String(),
+                'last_seen' => ($stats?->last_seen ? Carbon::parse($stats->last_seen) : $exception->created_at)->toIso8601String(),
             ],
-            'filters' => $filters,
-            'neighbours' => $neighbours,
+            'list' => [
+                'query' => $filters->toQuery(),
+                'status' => $filters->status,
+                'narrowed' => $filters->isNarrowed(),
+                'newer' => $neighbours['newer'] ? ['id' => $neighbours['newer']->id, 'issue_code' => $neighbours['newer']->issue_code] : null,
+                'older' => $neighbours['older'] ? ['id' => $neighbours['older']->id, 'issue_code' => $neighbours['older']->issue_code] : null,
+                'position' => $neighbours['position'],
+                'total' => $neighbours['total'],
+            ],
         ]);
     }
 
-    public function markAs(Request $request, Project $project, ExceptionRecord $exception)
+    public function markAs(Request $request, Project $project, ExceptionRecord $exception): RedirectResponse
     {
-        $this->authorize($request, $project);
+        Gate::authorize('view', $project);
         abort_if($exception->project_id !== $project->id, 404);
 
         $validated = $request->validate([
-            'status' => ['required', 'in:OPEN,READ,FIXED,DONE'],
+            'status' => ['required', 'in:'.implode(',', ExceptionRecord::statuses())],
             'comment' => ['nullable', 'string', 'max:10000'],
             'next' => ['sometimes', 'boolean'],
         ]);
 
-        $changed = $exception->markAs(
-            $validated['status'],
-            $request->user(),
-            $validated['comment'] ?? null,
-            true,
-            ExceptionStatusEvent::SOURCE_PANEL
-        );
+        $changed = $exception->markAs($validated['status'], $request->user(), $validated['comment'] ?? null, true, ExceptionStatusEvent::SOURCE_PANEL);
 
         if ($request->boolean('next')) {
-            $neighbours = $this->neighbours($project, $exception, $this->rememberedFilters($request, $project));
+            $filters = $this->rememberedFilters($request, $project);
+            $neighbours = $this->neighbours($project, $exception, $filters);
             $target = $neighbours['older'] ?? $neighbours['newer'];
-
             $message = $changed ? "{$exception->issue_code} set to {$validated['status']}." : null;
 
             return $target
                 ? redirect()->route('panel.projects.exceptions.show', [$project, $target])->with('success', $message ?? 'Moved to the next issue.')
-                : redirect()->route('panel.projects.exceptions.index', [$project, ...$this->rememberedFilters($request, $project)->toQuery()])
+                : redirect()->route('panel.projects.exceptions.index', [$project, ...$filters->toQuery()])
                     ->with('success', ($message ? $message.' ' : '').'That was the last issue in this list.');
         }
 
@@ -142,17 +166,18 @@ class ExceptionController extends Controller
             return back()->with('error', 'The exception is already in this state.');
         }
 
-        return back()->with('success', "Status set to {$validated['status']}.");
+        return back()->with('success', "{$exception->issue_code} set to {$validated['status']}.");
     }
 
-    public function bulkAction(Request $request, Project $project)
+    public function bulkAction(Request $request, Project $project): RedirectResponse
     {
-        $this->authorize($request, $project);
+        Gate::authorize('view', $project);
 
         $data = $request->validate([
-            'ids' => ['required', 'array'],
+            'ids' => ['required', 'array', 'max:500'],
             'ids.*' => ['uuid'],
             'action' => ['required', 'in:OPEN,READ,FIXED,DONE,delete'],
+            'comment' => ['nullable', 'string', 'max:10000'],
         ]);
 
         $query = $project->exceptions()->whereIn('id', $data['ids']);
@@ -165,19 +190,10 @@ class ExceptionController extends Controller
                 Project::syncLastErrorAtFromExceptions($project->id);
             }
         } else {
-            $target = $data['action'];
-            foreach ($query->cursor() as $ex) {
-                if ($ex->status === $target) {
-                    continue;
+            foreach ($query->cursor() as $exception) {
+                if ($exception->markAs($data['action'], $request->user(), $data['comment'] ?? null, true, ExceptionStatusEvent::SOURCE_BULK)) {
+                    $affected++;
                 }
-                $ex->markAs(
-                    $target,
-                    $request->user(),
-                    null,
-                    true,
-                    ExceptionStatusEvent::SOURCE_BULK
-                );
-                $affected++;
             }
         }
 
@@ -186,28 +202,30 @@ class ExceptionController extends Controller
         return back()->with('success', trans_choice('{0} No exceptions changed.|{1} 1 exception :label.|[2,*] :count exceptions :label.', $affected, ['label' => $label]));
     }
 
-    public function togglePublish(Request $request, Project $project, ExceptionRecord $exception)
+    public function togglePublish(Project $project, ExceptionRecord $exception): RedirectResponse
     {
-        $this->authorize($request, $project);
+        Gate::authorize('view', $project);
         abort_if($exception->project_id !== $project->id, 404);
 
         if ($exception->isPublished()) {
             $exception->unpublish();
 
-            return back()->with('success', 'Exception is now private.');
+            return back()->with('success', 'The share link is off: the exception is private again.');
         }
 
         $exception->publish();
 
-        return back()->with('success', 'Exception published publicly.');
+        return back()->with('success', 'Share link created: anyone with it can read this exception.');
     }
 
-    public function publicView(string $hash)
+    public function publicView(string $hash): Response
     {
-        $exception = ExceptionRecord::where('publish_hash', $hash)->firstOrFail();
-        $project = $exception->project;
+        $exception = ExceptionRecord::query()->where('publish_hash', $hash)->with('project')->firstOrFail();
 
-        return view('public.exception', compact('exception', 'project'));
+        return Inertia::render('public/exception', [
+            'project' => ['title' => $exception->project?->title],
+            'exception' => ExceptionPresenter::detail($exception, public: true),
+        ]);
     }
 
     private function rememberedFilters(Request $request, Project $project): ExceptionFilters
@@ -241,10 +259,5 @@ class ExceptionController extends Controller
             'position' => $inList ? $after($base())->count() + 1 : null,
             'total' => $total,
         ];
-    }
-
-    private function authorize(Request $request, Project $project): void
-    {
-        abort_unless($request->user()->canAccessProject($project), 403);
     }
 }

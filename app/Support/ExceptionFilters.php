@@ -163,6 +163,24 @@ final class ExceptionFilters
     }
 
     /**
+     * Every filter, defaults included: what the list page shows in its controls.
+     *
+     * @return array{status: string, search: ?string, date_from: ?string, date_to: ?string, kind: string, grouped: bool, fingerprint: ?string}
+     */
+    public function toArray(): array
+    {
+        return [
+            'status' => $this->status,
+            'search' => $this->search,
+            'date_from' => $this->dateFrom,
+            'date_to' => $this->dateTo,
+            'kind' => $this->kind,
+            'grouped' => $this->grouped,
+            'fingerprint' => $this->fingerprint,
+        ];
+    }
+
+    /**
      * True when anything besides the status tab narrows the list.
      */
     public function isNarrowed(): bool

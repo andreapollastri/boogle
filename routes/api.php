@@ -6,9 +6,10 @@ use App\Http\Controllers\Api\Admin\ProjectApiController;
 use App\Http\Controllers\Api\ExceptionReportController;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/log', [ExceptionReportController::class, 'store']);
+// Ingestion: rate limited per project key (BOOGLE_INGEST_PER_MINUTE), so one runaway app cannot flood the queue.
+Route::post('/log', [ExceptionReportController::class, 'store'])->middleware('throttle:ingest');
 
-Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function () {
+Route::middleware(['auth:sanctum', 'admin', 'throttle:api'])->prefix('admin')->group(function () {
     Route::get('projects', [ProjectApiController::class, 'index']);
     Route::post('projects', [ProjectApiController::class, 'store']);
     Route::get('projects/{project}', [ProjectApiController::class, 'show']);

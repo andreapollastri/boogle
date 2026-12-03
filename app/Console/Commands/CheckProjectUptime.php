@@ -9,172 +9,144 @@ use App\Models\UptimeCheck;
 use App\Notifications\ProjectOfflineAlert;
 use App\Notifications\ProjectOnlineAlert;
 use Illuminate\Console\Command;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Throwable;
 
+/**
+ * Every minute: one request to each monitored project, `boogle.uptime.concurrency` at a time.
+ * A failure is confirmed by a second request before it opens an outage (#OUT…); the first
+ * successful check after an outage closes it.
+ */
 class CheckProjectUptime extends Command
 {
     protected $signature = 'projects:check-uptime';
 
-    protected $description = 'Check project URLs uptime and create offline exceptions';
+    protected $description = 'Check project URLs uptime and open or close outages';
 
     public function handle(): int
     {
-        UptimeCheck::query()
-            ->where('checked_at', '<', now()->subDays(45))
-            ->delete();
-
-        $expiredByProject = ExceptionRecord::query()
-            ->where('exception', 'ProjectOfflineException')
-            ->where('created_at', '<', now()->subDays(30))
-            ->selectRaw('project_id, COUNT(*) as total')
-            ->groupBy('project_id')
-            ->pluck('total', 'project_id');
-
-        ExceptionRecord::query()
-            ->where('exception', 'ProjectOfflineException')
-            ->where('created_at', '<', now()->subDays(30))
-            ->delete();
-
-        foreach ($expiredByProject as $projectId => $total) {
-            $id = (string) $projectId;
-            Project::decrementTotalExceptionsBy($id, (int) $total);
-            Project::syncLastErrorAtFromExceptions($id);
-        }
+        $concurrency = max(1, (int) config('boogle.uptime.concurrency', 10));
 
         Project::query()
             ->where('uptime_enabled', true)
-            ->with('users:id,email,settings')
-            ->chunkById(100, function ($projects): void {
+            ->with(['users:id,email,settings', 'group.user', 'group.assignedUsers'])
+            ->chunkById($concurrency, function ($projects): void {
+                $targets = $projects
+                    ->mapWithKeys(fn (Project $project) => [$project->id => trim((string) ($project->uptime_url ?: $project->url))])
+                    ->filter(fn (string $url) => $url !== '');
+
+                if ($targets->isEmpty()) {
+                    return;
+                }
+
+                $results = $this->probe($targets->all());
+
+                // A failure gets a second chance before it counts: networks hiccup.
+                $failed = array_filter($results, fn (array $result) => ! $result['ok']);
+                if ($failed !== []) {
+                    foreach ($this->probe(array_intersect_key($targets->all(), $failed)) as $id => $retry) {
+                        $results[$id] = $retry['ok'] ? $retry : $results[$id];
+                    }
+                }
+
                 foreach ($projects as $project) {
-                    $this->checkProject($project);
+                    if (isset($results[$project->id])) {
+                        $this->record($project, $targets[$project->id], $results[$project->id]);
+                    }
                 }
             });
 
         return self::SUCCESS;
     }
 
-    private function checkProject(Project $project): void
+    /**
+     * Request every URL at once.
+     *
+     * @param  array<string, string>  $urls  project id => URL
+     * @return array<string, array{ok: bool, status: ?int, ms: int, reason: ?string}>
+     */
+    private function probe(array $urls): array
     {
-        $url = trim((string) ($project->uptime_url ?: $project->url));
-
-        if ($url === '') {
-            return;
-        }
-
-        $fingerprint = hash('sha256', "uptime|offline|{$url}");
-        $isOffline = false;
-        $reason = null;
-        $httpStatus = null;
-
+        $timeout = max(1, (int) config('boogle.uptime.timeout', 10));
         $startedAt = microtime(true);
+        $elapsed = [];
 
-        for ($attempt = 1; $attempt <= 2; $attempt++) {
-            try {
-                $response = Http::timeout(10)
-                    ->connectTimeout(5)
+        $responses = Http::pool(function (Pool $pool) use ($urls, $timeout, &$elapsed) {
+            $requests = [];
+            foreach ($urls as $id => $url) {
+                $requests[] = $pool->as((string) $id)
+                    ->timeout($timeout)
+                    ->connectTimeout(min(5, $timeout))
                     ->withoutRedirecting()
+                    ->withUserAgent((string) config('boogle.uptime.user_agent'))
+                    ->withOptions(['on_stats' => function ($stats) use ($id, &$elapsed): void {
+                        $elapsed[(string) $id] = (int) round($stats->getTransferTime() * 1000);
+                    }])
                     ->get($url);
-
-                $httpStatus = $response->status();
-
-                if ($response->serverError() || $response->clientError()) {
-                    $isOffline = true;
-                    $reason = "Uptime check failed with HTTP status {$response->status()}.";
-                }
-                break;
-            } catch (\Throwable $throwable) {
-                $reason = $throwable->getMessage();
-
-                if ($attempt === 1 && self::isCurlOperationTimedOutMessage($reason)) {
-                    continue;
-                }
-
-                $isOffline = true;
-                break;
             }
+
+            return $requests;
+        }, count($urls));
+
+        $results = [];
+        foreach ($urls as $id => $url) {
+            $response = $responses[(string) $id] ?? null;
+            $ms = $elapsed[(string) $id] ?? (int) round((microtime(true) - $startedAt) * 1000);
+
+            if ($response instanceof Response) {
+                $failed = $response->clientError() || $response->serverError();
+                $results[(string) $id] = [
+                    'ok' => ! $failed,
+                    'status' => $response->status(),
+                    'ms' => $ms,
+                    'reason' => $failed ? "Uptime check failed with HTTP status {$response->status()}." : null,
+                ];
+
+                continue;
+            }
+
+            $results[(string) $id] = [
+                'ok' => false,
+                'status' => null,
+                'ms' => $ms,
+                'reason' => $response instanceof Throwable ? $response->getMessage() : 'No response.',
+            ];
         }
 
-        $responseTimeMs = (int) round((microtime(true) - $startedAt) * 1000);
+        return $results;
+    }
 
+    /**
+     * @param  array{ok: bool, status: ?int, ms: int, reason: ?string}  $result
+     */
+    private function record(Project $project, string $url, array $result): void
+    {
         UptimeCheck::query()->create([
             'project_id' => $project->id,
-            'success' => ! $isOffline,
-            'response_time_ms' => $responseTimeMs,
-            'http_status' => $httpStatus,
+            'success' => $result['ok'],
+            'response_time_ms' => $result['ms'],
+            'http_status' => $result['status'],
             'checked_at' => now(),
         ]);
 
-        if (! $isOffline) {
-            $resolvedExceptions = ExceptionRecord::query()
-                ->where('project_id', $project->id)
-                ->where('exception', 'ProjectOfflineException')
-                ->whereIn('status', [
-                    ExceptionRecord::STATUS_OPEN,
-                    ExceptionRecord::STATUS_READ,
-                    ExceptionRecord::STATUS_FIXED,
-                ])
-                ->where(function ($query) use ($fingerprint, $url): void {
-                    $query->where('fingerprint', $fingerprint)
-                        ->orWhere('full_url', $url);
-                })
-                ->get();
+        $fingerprint = hash('sha256', "uptime|offline|{$url}");
+        $ongoing = ExceptionRecord::query()
+            ->where('project_id', $project->id)
+            ->where('exception', 'ProjectOfflineException')
+            ->whereIn('status', [ExceptionRecord::STATUS_OPEN, ExceptionRecord::STATUS_READ, ExceptionRecord::STATUS_FIXED])
+            ->where(fn ($query) => $query->where('fingerprint', $fingerprint)->orWhere('full_url', $url))
+            ->orderBy('created_at')
+            ->get();
 
-            if ($resolvedExceptions->isEmpty()) {
-                return;
-            }
-
-            $recoveredAt = now();
-
-            foreach ($resolvedExceptions as $ex) {
-                $seconds = max(0, (int) $ex->created_at->diffInSeconds($recoveredAt));
-                $human = $ex->created_at->diffForHumans($recoveredAt, true);
-
-                $ex->update([
-                    'additional' => array_merge($ex->additional ?? [], [
-                        'recovered_at' => $recoveredAt->toIso8601String(),
-                        'offline_duration_seconds' => $seconds,
-                        'offline_duration_human' => $human,
-                    ]),
-                ]);
-                $ex->refresh();
-                $ex->markAs(
-                    ExceptionRecord::STATUS_DONE,
-                    null,
-                    "Service back online; outage lasted {$human}.",
-                    true,
-                    ExceptionStatusEvent::SOURCE_SYSTEM
-                );
-            }
-
-            $latestResolved = $resolvedExceptions->sortByDesc('created_at')->first();
-            $latestResolved = ExceptionRecord::query()->whereKey($latestResolved->id)->first() ?? $latestResolved;
-
-            foreach ($project->users as $user) {
-                if (! ($user->notificationSettings()['mail'] ?? true)) {
-                    continue;
-                }
-
-                $user->notify(new ProjectOnlineAlert($project, $latestResolved));
-            }
+        if ($result['ok']) {
+            $this->recover($project, $ongoing->all());
 
             return;
         }
 
-        $alreadyOpen = ExceptionRecord::query()
-            ->where('project_id', $project->id)
-            ->where('exception', 'ProjectOfflineException')
-            ->whereIn('status', [
-                ExceptionRecord::STATUS_OPEN,
-                ExceptionRecord::STATUS_READ,
-                ExceptionRecord::STATUS_FIXED,
-            ])
-            ->where(function ($query) use ($fingerprint, $url): void {
-                $query->where('fingerprint', $fingerprint)
-                    ->orWhere('full_url', $url);
-            })
-            ->exists();
-
-        if ($alreadyOpen) {
+        if ($ongoing->isNotEmpty()) {
             return;
         }
 
@@ -188,33 +160,57 @@ class CheckProjectUptime extends Command
             'full_url' => $url,
             'exception' => 'ProjectOfflineException',
             'fingerprint' => $fingerprint,
-            'error' => $reason,
+            'error' => $result['reason'],
             'file_type' => 'uptime',
             'status' => ExceptionRecord::STATUS_OPEN,
             'additional' => [
                 'check' => 'uptime',
                 'checked_at' => now()->toISOString(),
+                'http_status' => $result['status'],
             ],
         ]));
 
         $project->increment('total_exceptions');
         $project->update(['last_error_at' => now()]);
 
-        foreach ($project->users as $user) {
-            if (! ($user->notificationSettings()['mail'] ?? true)) {
-                continue;
+        foreach ($project->notifiableUsers() as $user) {
+            if ($user->wantsMail()) {
+                $user->notify(new ProjectOfflineAlert($project, $exception));
             }
-
-            $user->notify(new ProjectOfflineAlert($project, $exception));
         }
     }
 
     /**
-     * LIBCURLE_OPERATION_TIMEDOUT (28): flaky networks should get one immediate retry in the same run.
+     * @param  list<ExceptionRecord>  $outages
      */
-    private static function isCurlOperationTimedOutMessage(string $message): bool
+    private function recover(Project $project, array $outages): void
     {
-        return stripos($message, 'cURL error 28') !== false
-            || stripos($message, 'curl error 28') !== false;
+        if ($outages === []) {
+            return;
+        }
+
+        $recoveredAt = now();
+        $latest = null;
+
+        foreach ($outages as $outage) {
+            $seconds = max(0, (int) $outage->created_at->diffInSeconds($recoveredAt));
+            $human = $outage->created_at->diffForHumans($recoveredAt, true);
+
+            $outage->update([
+                'additional' => array_merge($outage->additional ?? [], [
+                    'recovered_at' => $recoveredAt->toIso8601String(),
+                    'offline_duration_seconds' => $seconds,
+                    'offline_duration_human' => $human,
+                ]),
+            ]);
+            $outage->markAs(ExceptionRecord::STATUS_DONE, null, "Service back online; outage lasted {$human}.", true, ExceptionStatusEvent::SOURCE_SYSTEM);
+            $latest = $outage;
+        }
+
+        foreach ($project->notifiableUsers() as $user) {
+            if ($user->wantsMail()) {
+                $user->notify(new ProjectOnlineAlert($project, $latest));
+            }
+        }
     }
 }

@@ -3,219 +3,82 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
+use App\Http\Presenters\ExceptionPresenter;
+use App\Http\Presenters\ProjectPresenter;
 use App\Models\ExceptionRecord;
 use App\Models\Project;
-use App\Models\UptimeCheck;
-use Carbon\CarbonImmutable;
+use App\Models\User;
+use App\Support\Activity;
+use App\Support\UptimeOverview;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class ProjectController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $user = $request->user();
-        $selectedGroupId = $user->isAdmin()
-            ? ($request->string('group_id')->toString() ?: null)
-            : null;
-        $visibleGroupIds = $user->visibleGroupsQuery()->pluck('project_groups.id');
+        $visibleGroups = $user->visibleGroupsQuery()->withCount('projects')->orderBy('title')->orderBy('id')->get();
+        $selectedGroupId = $request->string('group_id')->toString() ?: null;
 
-        if ($selectedGroupId && ! $visibleGroupIds->contains($selectedGroupId)) {
+        if ($selectedGroupId && ! $visibleGroups->contains('id', $selectedGroupId)) {
             abort(404);
         }
 
         $projects = $user->accessibleProjectsQuery()
             ->when($selectedGroupId, fn ($query) => $query->where('group_id', $selectedGroupId))
             ->withHealth()
-            ->with('group')
+            ->with('group:id,title')
             ->orderBy('title')
             ->orderBy('id')
             ->get();
 
-        $groups = $user->visibleGroupsQuery()
-            ->withCount('projects')
-            ->orderBy('title')
-            ->orderBy('id')
-            ->get();
+        $activity = Activity::perProject($projects->pluck('id')->all(), 14);
 
-        return view('panel.projects.index', [
-            'projects' => $projects,
-            'groups' => $groups,
+        return Inertia::render('projects/index', [
+            'projects' => $projects->map(fn (Project $p) => ProjectPresenter::card($p) + [
+                'activity' => $activity[$p->id] ?? [],
+                'can_manage' => $user->can('manage', $p),
+            ])->all(),
+            'groups' => $visibleGroups->map(fn ($g) => [
+                'id' => $g->id,
+                'title' => $g->title,
+                'projects_count' => (int) $g->projects_count,
+            ])->all(),
             'selectedGroupId' => $selectedGroupId,
-            'activity' => $this->dailyActivity($projects->pluck('id')->all(), 14),
         ]);
     }
 
-    public function create(Request $request)
+    public function create(Request $request): Response
     {
-        $groups = $request->user()->visibleGroupsQuery()->orderBy('title')->orderBy('id')->get();
-
-        return view('panel.projects.create', compact('groups'));
+        return Inertia::render('projects/create', [
+            'groups' => $this->groupOptions($request->user()),
+        ]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
-        $request->merge([
-            'uptime_enabled' => $request->boolean('uptime_enabled'),
-        ]);
-
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'url' => ['nullable', 'url', 'max:500'],
-            'uptime_enabled' => ['required', 'boolean'],
-            'uptime_url' => ['nullable', 'url', 'max:500'],
-            'description' => ['nullable', 'string', 'max:1000'],
-            'group_id' => ['nullable', 'uuid', 'exists:project_groups,id'],
-        ]);
-
-        if (empty($data['uptime_url'])) {
-            $data['uptime_url'] = null;
-        }
-
-        if (! $request->user()->isAdmin()) {
-            $data['group_id'] = null;
-        } elseif (! empty($data['group_id']) && ! $request->user()->visibleGroupsQuery()->where('project_groups.id', $data['group_id'])->exists()) {
-            abort(403);
-        }
+        $data = $this->validated($request);
 
         $project = Project::create($data);
         $project->users()->attach($request->user()->id, ['is_owner' => true]);
 
-        return redirect()->route('panel.projects.show', $project)
-            ->with('success', 'Project created successfully.');
+        return redirect()->route('panel.projects.installation', $project)
+            ->with('success', 'Project created. Wire the client to start receiving exceptions.');
     }
 
-    public function show(Request $request, Project $project)
+    public function show(Request $request, Project $project): Response
     {
-        $this->authorize($request, $project);
+        Gate::authorize('view', $project);
+        $user = $request->user();
 
-        $project->load([
-            'users',
-            'group',
-            'group.user',
-            'group.assignedUsers',
-        ]);
-
-        $teamMembers = $project->users
-            ->mapWithKeys(function ($user) {
-                $user->setAttribute('is_project_owner', (bool) ($user->pivot->is_owner ?? false));
-                $user->setAttribute('has_group_access', false);
-
-                return [$user->id => $user];
-            });
-
-        if ($project->group) {
-            $groupVisibleUsers = collect([$project->group->user])
-                ->filter()
-                ->merge($project->group->assignedUsers);
-
-            foreach ($groupVisibleUsers as $groupUser) {
-                if ($teamMembers->has($groupUser->id)) {
-                    $existing = $teamMembers->get($groupUser->id);
-                    $existing->setAttribute('has_group_access', true);
-
-                    continue;
-                }
-
-                $groupUser->setAttribute('is_project_owner', false);
-                $groupUser->setAttribute('has_group_access', true);
-                $teamMembers->put($groupUser->id, $groupUser);
-            }
-        }
-
-        $today = CarbonImmutable::today();
-        $fromDate = $today->subDays(29)->startOfDay();
-
-        $checkTotals30d = UptimeCheck::query()
-            ->where('project_id', $project->id)
-            ->where('checked_at', '>=', $fromDate)
-            ->selectRaw(
-                'COUNT(*) as total, SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) as successful, '
-                .'AVG(CASE WHEN success = 1 THEN response_time_ms END) as avg_response_ms'
-            )
-            ->first();
-
-        $checkTotal = (int) ($checkTotals30d->total ?? 0);
-        $checkSuccessful = (int) ($checkTotals30d->successful ?? 0);
-        $avgResponseMs30d = $checkTotals30d->avg_response_ms !== null
-            ? (int) round((float) $checkTotals30d->avg_response_ms)
-            : null;
-        $uptimePercent30d = $checkTotal > 0
-            ? round(100 * $checkSuccessful / $checkTotal, 2)
-            : null;
-
-        $from3h = CarbonImmutable::now()->subHours(3);
-        $checks3h = UptimeCheck::query()
-            ->where('project_id', $project->id)
-            ->where('checked_at', '>=', $from3h)
-            ->get(['checked_at', 'success', 'response_time_ms']);
-
-        // 36 slots × 5 min = 3 hours
-        $uptimeSeries = collect(range(0, 35))
-            ->map(function (int $i) use ($from3h, $checks3h) {
-                $slotStart = $from3h->addMinutes($i * 5);
-                $slotEnd = $from3h->addMinutes($i * 5 + 5);
-                $inSlot = $checks3h->filter(fn ($c) => $c->checked_at >= $slotStart && $c->checked_at < $slotEnd);
-                $total = $inSlot->count();
-                $successes = $inSlot->where('success', 1)->count();
-                $avgMs = $successes > 0 ? (int) round($inSlot->where('success', 1)->avg('response_time_ms')) : null;
-
-                return [
-                    'label' => $slotStart->format('H:i'),
-                    'avg_ms' => $avgMs,
-                    'uptime_percent' => $total > 0 ? round(100 * $successes / $total, 1) : null,
-                    'checks' => $total,
-                ];
-            });
-
-        $maxAvgMs = max(1, (int) $uptimeSeries->pluck('avg_ms')->filter()->max() ?? 0);
-
-        $dailyStats = UptimeCheck::query()
-            ->where('project_id', $project->id)
-            ->where('checked_at', '>=', $fromDate)
-            ->selectRaw('DATE(checked_at) as day, COUNT(*) as total, SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) as successes, AVG(CASE WHEN success = 1 THEN response_time_ms END) as avg_ms')
-            ->groupByRaw('DATE(checked_at)')
-            ->get()
-            ->keyBy(fn ($r) => Carbon::parse($r->day)->toDateString());
-
-        $series30d = collect(range(0, 29))
-            ->map(function (int $offset) use ($fromDate, $dailyStats) {
-                $day = $fromDate->addDays($offset);
-                $row = $dailyStats->get($day->toDateString());
-                $total = (int) ($row?->total ?? 0);
-                $successes = (int) ($row?->successes ?? 0);
-                $avgMs = $row?->avg_ms !== null ? (int) round((float) $row->avg_ms) : null;
-
-                return [
-                    'label' => $day->format('d/m'),
-                    'avg_ms' => $avgMs,
-                    'uptime_percent' => $total > 0 ? round(100 * $successes / $total, 1) : null,
-                    'checks' => $total,
-                ];
-            })->values()->all();
-
-        $currentOfflineException = ExceptionRecord::query()
-            ->where('project_id', $project->id)
-            ->where('exception', 'ProjectOfflineException')
-            ->whereIn('status', [
-                ExceptionRecord::STATUS_OPEN,
-                ExceptionRecord::STATUS_READ,
-                ExceptionRecord::STATUS_FIXED,
-            ])
-            ->latest('created_at')
-            ->first();
-
-        $offlineIncidents30d = ExceptionRecord::query()
-            ->where('project_id', $project->id)
-            ->where('exception', 'ProjectOfflineException')
-            ->where('created_at', '>=', now()->subDays(30))
-            ->count();
-
-        $latestOutageAt = ExceptionRecord::query()
-            ->where('project_id', $project->id)
-            ->where('exception', 'ProjectOfflineException')
-            ->latest('created_at')
-            ->value('created_at');
+        $statusCounts = $project->exceptions()
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
 
         $unresolved = $project->exceptions()
             ->whereIn('status', [ExceptionRecord::STATUS_OPEN, ExceptionRecord::STATUS_READ])
@@ -224,153 +87,149 @@ class ProjectController extends Controller
             ->limit(6)
             ->get();
 
-        $statusCounts = $project->exceptions()
-            ->selectRaw('status, COUNT(*) as total')
-            ->groupBy('status')
-            ->pluck('total', 'status');
+        $project->load(['users', 'group.user', 'group.assignedUsers']);
 
-        return view('panel.projects.show', [
-            'project' => $project,
-            'unresolved' => $unresolved,
-            'statusCounts' => $statusCounts,
-            'last24h' => $project->exceptions()->where('created_at', '>=', now()->subDay())->count(),
-            'activity' => $this->dailyActivity([$project->id], 14)[$project->id] ?? [],
-            'teamMembers' => $teamMembers
-                ->sortBy(fn ($member) => mb_strtolower($member->name))
-                ->values(),
-            'uptimeOverview' => [
-                'status' => ! $project->uptime_enabled ? 'disabled' : ($currentOfflineException ? 'offline' : 'online'),
-                'uptime_percent_30d' => $uptimePercent30d,
-                'has_uptime_samples' => $checkTotal > 0,
-                'offline_incidents_30d' => $offlineIncidents30d,
-                'last_outage_at' => $latestOutageAt,
-                'avg_response_ms_30d' => $avgResponseMs30d,
-                'series' => $uptimeSeries->values()->all(),
-                'series_30d' => $series30d,
-                'max_avg_ms' => $maxAvgMs,
-                'ping_url' => $project->uptime_url ?: $project->url,
+        $team = $project->users->mapWithKeys(fn (User $member) => [$member->id => [
+            'id' => $member->id,
+            'name' => $member->name,
+            'email' => $member->email,
+            'role' => $member->pivot->is_owner ? 'owner' : ($member->isAdmin() ? 'admin' : 'member'),
+        ]]);
+
+        if ($project->group) {
+            foreach (collect([$project->group->user])->filter()->concat($project->group->assignedUsers) as $member) {
+                if (! $team->has($member->id)) {
+                    $team->put($member->id, [
+                        'id' => $member->id,
+                        'name' => $member->name,
+                        'email' => $member->email,
+                        'role' => 'group',
+                    ]);
+                }
+            }
+        }
+
+        return Inertia::render('projects/show', [
+            'project' => ProjectPresenter::header($project, $user) + [
+                'key' => $project->key,
+                'description' => $project->description,
+                'total_exceptions' => (int) $project->total_exceptions,
+                'last_error_at' => $project->last_error_at?->toIso8601String(),
+                'created_at' => $project->created_at?->toIso8601String(),
+                'prefix' => $project->group?->issue_prefix ? strtoupper($project->group->issue_prefix) : 'BUG',
             ],
+            'counts' => collect(ExceptionRecord::statuses())->mapWithKeys(fn ($s) => [$s => (int) ($statusCounts[$s] ?? 0)])->all(),
+            'last24h' => $project->exceptions()->where('created_at', '>=', now()->subDay())->count(),
+            'unresolved' => $unresolved->map(fn ($e) => ExceptionPresenter::row($e))->all(),
+            'activity' => Activity::daily([$project->id], 14),
+            'team' => $team->sortBy(fn ($m) => mb_strtolower($m['name']))->values()->all(),
+            'uptime' => UptimeOverview::for($project),
         ]);
     }
 
-    public function edit(Request $request, Project $project)
+    public function edit(Request $request, Project $project): Response
     {
-        $this->authorize($request, $project);
-        abort_unless($request->user()->isAdmin(), 403);
-        $groups = $request->user()->visibleGroupsQuery()->orderBy('title')->orderBy('id')->get();
+        Gate::authorize('manage', $project);
 
-        return view('panel.projects.edit', compact('project', 'groups'));
+        return Inertia::render('projects/settings', [
+            'project' => ProjectPresenter::header($project, $request->user()) + [
+                'description' => $project->description,
+                'uptime_enabled' => (bool) $project->uptime_enabled,
+                'uptime_url' => $project->uptime_url,
+                'group_id' => $project->group_id,
+                'api_token' => $project->api_token,
+            ],
+            'groups' => $this->groupOptions($request->user()),
+        ]);
     }
 
-    public function update(Request $request, Project $project)
+    public function update(Request $request, Project $project): RedirectResponse
     {
-        $this->authorize($request, $project);
-        abort_unless($request->user()->isAdmin(), 403);
+        Gate::authorize('manage', $project);
 
-        $request->merge([
-            'uptime_enabled' => $request->boolean('uptime_enabled'),
+        $project->update($this->validated($request, $project));
+
+        return back()->with('success', 'Project settings saved.');
+    }
+
+    public function destroy(Project $project): RedirectResponse
+    {
+        Gate::authorize('manage', $project);
+        $project->delete();
+
+        return redirect()->route('panel.projects.index')->with('success', "{$project->title} was deleted.");
+    }
+
+    public function installation(Request $request, Project $project): Response
+    {
+        Gate::authorize('manage', $project);
+
+        return Inertia::render('projects/installation', [
+            'project' => ProjectPresenter::header($project, $request->user()),
+            'credentials' => [
+                'key' => $project->key,
+                'token' => $project->api_token,
+                'endpoint' => url('/api/log'),
+            ],
+            'received' => $project->exceptions()->exists(),
         ]);
+    }
+
+    public function regenerateToken(Project $project): RedirectResponse
+    {
+        Gate::authorize('manage', $project);
+        $project->regenerateApiToken();
+
+        return back()->with('success', 'A new API token was generated: update BOOGLE_KEY in the monitored app.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validated(Request $request, ?Project $project = null): array
+    {
+        $request->merge(['uptime_enabled' => $request->boolean('uptime_enabled')]);
 
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'url' => ['nullable', 'url', 'max:500'],
+            'url' => ['nullable', 'url:http,https', 'max:500'],
             'uptime_enabled' => ['required', 'boolean'],
-            'uptime_url' => ['nullable', 'url', 'max:500'],
+            'uptime_url' => ['nullable', 'url:http,https', 'max:500'],
             'description' => ['nullable', 'string', 'max:1000'],
             'group_id' => ['nullable', 'uuid', 'exists:project_groups,id'],
         ]);
 
-        if (empty($data['uptime_url'])) {
-            $data['uptime_url'] = null;
-        }
+        $data['uptime_url'] = ($data['uptime_url'] ?? null) ?: null;
+        $user = $request->user();
 
-        if (! $request->user()->isAdmin()) {
-            unset($data['group_id']);
-        } elseif (! empty($data['group_id']) && ! $request->user()->visibleGroupsQuery()->where('project_groups.id', $data['group_id'])->exists()) {
+        // Only administrators file a project in a group: the group decides who else sees it.
+        if (! $user->isAdmin()) {
+            if ($project) {
+                unset($data['group_id']);
+            } else {
+                $data['group_id'] = null;
+            }
+        } elseif (! empty($data['group_id']) && ! $user->visibleGroupsQuery()->where('project_groups.id', $data['group_id'])->exists()) {
             abort(403);
         }
 
-        $project->update($data);
-
-        return redirect()->route('panel.projects.show', $project)
-            ->with('success', 'Project updated.');
-    }
-
-    public function destroy(Request $request, Project $project)
-    {
-        $this->authorize($request, $project);
-        abort_unless($request->user()->isAdmin(), 403);
-        $project->delete();
-
-        return redirect()->route('panel.projects.index')->with('success', 'Project deleted.');
-    }
-
-    public function installation(Request $request, Project $project)
-    {
-        $this->authorize($request, $project);
-        abort_unless($request->user()->isAdmin(), 403);
-
-        return view('panel.projects.installation', [
-            'project' => $project,
-            'api_token' => $project->api_token,
-        ]);
-    }
-
-    public function regenerateToken(Request $request, Project $project)
-    {
-        $this->authorize($request, $project);
-        abort_unless($request->user()->isAdmin(), 403);
-        $project->regenerateApiToken();
-
-        return back()->with('success', 'Project API token regenerated.');
+        return $data;
     }
 
     /**
-     * Exceptions per day for each project, oldest day first.
-     *
-     * @param  list<string>  $projectIds
-     * @return array<string, list<array{date: string, label: string, total: int}>>
+     * @return list<array{id: string, title: string, prefix: ?string}>|null
      */
-    private function dailyActivity(array $projectIds, int $days): array
+    private function groupOptions(User $user): ?array
     {
-        if ($projectIds === []) {
-            return [];
+        if (! $user->isAdmin()) {
+            return null;
         }
 
-        $from = CarbonImmutable::today()->subDays($days - 1);
-
-        $rows = ExceptionRecord::query()
-            ->whereIn('project_id', $projectIds)
-            ->where('created_at', '>=', $from)
-            ->selectRaw('project_id, DATE(created_at) as day, COUNT(*) as total')
-            ->groupBy('project_id')
-            ->groupByRaw('DATE(created_at)')
-            ->get()
-            ->groupBy('project_id');
-
-        $series = [];
-        foreach ($projectIds as $projectId) {
-            $byDay = ($rows->get($projectId) ?? collect())
-                ->keyBy(fn ($row) => Carbon::parse($row->day)->toDateString());
-
-            $series[$projectId] = collect(range(0, $days - 1))
-                ->map(function (int $offset) use ($from, $byDay) {
-                    $day = $from->addDays($offset);
-
-                    return [
-                        'date' => $day->toDateString(),
-                        'label' => $day->format('D j M'),
-                        'total' => (int) ($byDay->get($day->toDateString())?->total ?? 0),
-                    ];
-                })
-                ->all();
-        }
-
-        return $series;
-    }
-
-    private function authorize(Request $request, Project $project): void
-    {
-        abort_unless($request->user()->canAccessProject($project), 403);
+        return $user->visibleGroupsQuery()
+            ->orderBy('title')
+            ->orderBy('id')
+            ->get(['id', 'title', 'issue_prefix'])
+            ->map(fn ($g) => ['id' => $g->id, 'title' => $g->title, 'prefix' => $g->issue_prefix ? strtoupper($g->issue_prefix) : null])
+            ->all();
     }
 }

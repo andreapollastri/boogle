@@ -8,7 +8,8 @@ use App\Updates\Updater;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 /**
  * Administration → Updates: the installed release, the channel, the nightly update,
@@ -18,13 +19,37 @@ class UpdateController extends Controller
 {
     public function __construct(private readonly Updater $updater) {}
 
-    public function index(): View
+    public function index(): Response
     {
-        return view('panel.updates', [
-            'updater' => $this->updater,
-            'state' => $this->updater->state(),
+        $state = $this->updater->state();
+        $channel = $this->updater->channel();
+        $installed = $state['current'] ?? $this->updater->installed();
+        $newest = $channel === 'beta' ? ($state['main'] ?? null) : ($state['latest'] ?? null);
+        $last = isset($state['status']) && $state['status'] !== 'running' ? $state : null;
+
+        return Inertia::render('updates', [
+            'version' => $this->updater->version(),
+            'installed' => ['build' => $installed, 'url' => $this->updater->releaseUrl($installed)],
+            'newest' => $newest ? ['build' => $newest, 'url' => $this->updater->releaseUrl($newest)] : null,
+            'available' => $this->updater->available(),
+            'waiting' => $this->updater->waiting(),
+            'checkedAt' => $state['checked_at'] ?? null,
+            'channel' => $channel,
+            'automatic' => $this->updater->automatic(),
+            'time' => config('updates.time'),
+            'enabled' => (bool) config('updates.enabled'),
             'managed' => $this->updater->managed(),
+            'schedulerRunning' => $this->updater->schedulerRunning(),
             'busy' => $this->updater->running() || $this->updater->requested(),
+            'running' => $this->updater->running(),
+            'message' => $state['message'] ?? null,
+            'last' => $last ? [
+                'status' => $last['status'],
+                'message' => $last['message'] ?? null,
+                'finished_at' => $last['finished_at'] ?? null,
+                'automatic' => (bool) ($last['triggered_automatically'] ?? false),
+                'log' => array_values($last['log'] ?? []),
+            ] : null,
         ]);
     }
 
