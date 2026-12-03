@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Security &amp; privacy — Boogle</title>
+<meta name="description" content="Users and roles, project owners, two-factor authentication with recovery codes, throttling and rate limits, security headers, and how Boogle keeps sensitive request data out of sight.">
+<link rel="canonical" href="https://boogle.web.ap.it/docs/security/">
+<meta name="author" content="Andrea Pollastri">
+<meta name="theme-color" content="#f9f8fc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0b12" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Boogle">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Your users’ requests, in good hands">
+<meta property="og:description" content="Users and roles, project owners, two-factor authentication with recovery codes, throttling and rate limits, security headers, and how Boogle keeps sensitive request data out of sight.">
+<meta property="og:url" content="https://boogle.web.ap.it/docs/security/">
+<meta property="og:image" content="https://boogle.web.ap.it/og/security.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Your users’ requests, in good hands — Boogle, exceptions and uptime for Laravel">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Your users’ requests, in good hands">
+<meta name="twitter:description" content="Users and roles, project owners, two-factor authentication with recovery codes, throttling and rate limits, security headers, and how Boogle keeps sensitive request data out of sight.">
+<meta name="twitter:image" content="https://boogle.web.ap.it/og/security.png">
+<meta name="twitter:image:alt" content="Your users’ requests, in good hands — Boogle, exceptions and uptime for Laravel">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="sitemap" type="application/xml" href="/sitemap.xml">
+<link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=7b54a56d33">
+<script>(function(){try{var t=localStorage.getItem('boogle-docs-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://boogle.web.ap.it/#website","url":"https://boogle.web.ap.it/","name":"Boogle","description":"Self-hosted exception tracking and uptime monitoring for Laravel.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Security & privacy","description":"Users and roles, project owners, two-factor authentication with recovery codes, throttling and rate limits, security headers, and how Boogle keeps sensitive request data out of sight.","url":"https://boogle.web.ap.it/docs/security/","image":"https://boogle.web.ap.it/og/security.png","inLanguage":"en","dateModified":"2026-12-03","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://boogle.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Boogle"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Boogle","item":"https://boogle.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://boogle.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Security & privacy","item":"https://boogle.web.ap.it/docs/security/"}]}]}</script></head>
+<body class="layout-docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="header-in">
+    <a class="brand" href="/" aria-label="Boogle — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path class="logo-fg" d="M9 8h2v2H9zM21 8h2v2h-2zM11 10h2v2h-2zM19 10h2v2h-2zM9 12h14v2H9zM7 14h4v2H7zM13 14h6v2h-6zM21 14h4v2h-4zM5 16h22v2H5zM5 18h2v4H5zM9 18h14v2H9zM25 18h2v4h-2zM9 20h2v2H9zM21 20h2v2h-2zM11 22h4v2h-4zM17 22h4v2h-4z"/><path class="logo-eye" d="M11 14h2v2h-2zM19 14h2v2h-2z"/></svg><span>Boogle</span><span class="ver">v2.0.0</span></a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="/docs/" aria-current="page">Docs</a><a href="/docs/quickstart/">Quickstart</a><a href="/docs/exceptions/">Triage</a><a href="/docs/client/">Client</a><a href="/docs/whats-new/">What’s new</a>    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-btn" data-search aria-label="Search the docs"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="label">Search the docs…</span><kbd data-kbd>Ctrl K</kbd></button>
+      <a class="icon-btn" href="https://github.com/andreapollastri/boogle" aria-label="Boogle on GitHub"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch between light and dark"><svg class="theme-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="theme-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      <button type="button" class="icon-btn menu-btn" data-menu aria-label="Menu" aria-expanded="false"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="docs">
+  <nav class="docs-nav" aria-label="Documentation">
+          <h5>Start</h5>
+      <ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/demo/">Demo data</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul>
+          <h5>Use</h5>
+      <ul><li><a href="/docs/projects/">Projects &amp; groups</a></li><li><a href="/docs/exceptions/">Exceptions &amp; triage</a></li><li><a href="/docs/uptime/">Uptime</a></li><li><a href="/docs/notifications/">Notifications</a></li><li><a href="/docs/search/">Search &amp; keyboard</a></li><li><a href="/docs/sharing/">Share links &amp; exports</a></li></ul>
+          <h5>Connect</h5>
+      <ul><li><a href="/docs/client/">Client apps</a></li><li><a href="/docs/api/">Admin API</a></li></ul>
+          <h5>Run</h5>
+      <ul><li><a href="/docs/production/">Production</a></li><li><a href="/docs/updates/">Updates</a></li><li><a href="/docs/security/" aria-current="page">Security &amp; privacy</a></li><li><a href="/docs/configuration/">Configuration</a></li><li><a href="/docs/upgrading/">Upgrading to 2.0</a></li></ul>
+      </nav>
+  <main id="main" class="docs-main">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a><span aria-hidden="true">/</span><span>Run</span></nav>
+    <header class="docs-head">
+      <h1>Security &amp; privacy</h1>
+      <p class="lead">Boogle holds your users’ requests. It keeps them on your server, shows them only to the people of each project, and lets you hide the parts that are nobody’s business.</p>    </header>
+    <article class="prose">
+<h2 id="users">Users and roles<a class="anchor" href="#users" aria-label="Link to this section">#</a></h2>
+<p>Administrators create users from <strong>Users</strong>, with a strong password filled in for them to send. There is no public sign-up.</p>
+<div class="shot-pair"><figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>boogle.example.com/users</span></div><a href="/img/shots/users.webp?v=2049f66e97" data-zoom aria-label="Open the full screenshot: The Users page: administrators and members, their access and two-factor status"><img src="/img/shots/users.webp?v=2049f66e97" srcset="/img/shots/users-1080.webp?v=b40130e34a 1080w, /img/shots/users.webp?v=2049f66e97 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="1800" alt="The Users page: administrators and members, their access and two-factor status" loading="lazy" decoding="async"></a></div></figure><figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>boogle.example.com/users/create</span></div><a href="/img/shots/user-form.webp?v=e6f8953441" data-zoom aria-label="Open the full screenshot: A new user: name, email, role, a generated password, groups and projects"><img src="/img/shots/user-form.webp?v=e6f8953441" srcset="/img/shots/user-form-1080.webp?v=5a1f527229 1080w, /img/shots/user-form.webp?v=e6f8953441 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="1800" alt="A new user: name, email, role, a generated password, groups and projects" loading="lazy" decoding="async"></a></div></figure></div><div class="table-wrap"><table><thead><tr><th></th><th>Administrator</th><th>Member</th></tr></thead><tbody><tr><td>Projects</td><td>All</td><td>Assigned ones, those of their groups, and those they created</td></tr><tr><td>Triage, share, export</td><td>Yes</td><td>On the projects they see</td></tr><tr><td>Settings, installation, token, delete</td><td>All projects</td><td>Projects they own</td></tr><tr><td>Groups, users, updates</td><td>Yes</td><td>No</td></tr><tr><td>Admin API</td><td>Yes</td><td>No (403)</td></tr></tbody></table></div>
+<h2 id="two-factor">Two-factor authentication<a class="anchor" href="#two-factor" aria-label="Link to this section">#</a></h2>
+<p>From <strong>Profile → Security</strong>: scan the QR code with an authenticator app (1Password, Google Authenticator, Authy…), enter the six digits, and save the <strong>eight recovery codes</strong> shown once. Each code signs in once when the phone is not at hand; new ones can be made with the password.</p>
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>boogle.example.com/profile</span></div><a href="/img/shots/profile-2fa.webp?v=ae1b3e815e" data-zoom aria-label="Open the full screenshot: Profile, Security: the password and the two-factor setup with its QR code"><img src="/img/shots/profile-2fa.webp?v=ae1b3e815e" srcset="/img/shots/profile-2fa-1080.webp?v=4d0d8561e1 1080w, /img/shots/profile-2fa.webp?v=ae1b3e815e 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="1800" alt="Profile, Security: the password and the two-factor setup with its QR code" loading="lazy" decoding="async"></a></div></figure><p>Turning two-factor off asks for the password. An administrator can turn it off for someone who lost both phone and codes, from the user’s page.</p>
+<h2 id="limits">Throttling<a class="anchor" href="#limits" aria-label="Link to this section">#</a></h2>
+<ul>
+  <li>Sign-in: five failed attempts a minute per address and IP, then a wait; the same for two-factor codes.</li>
+  <li>Password reset: six requests a minute; the form never says whether an address has an account.</li>
+  <li>Ingestion: <code>BOOGLE_INGEST_PER_MINUTE</code> reports a minute per project (600); the token is compared in constant time.</li>
+  <li>Admin API: 120 requests a minute per token. Share links: 60 a minute per visitor.</li>
+</ul>
+<h2 id="privacy">Privacy<a class="anchor" href="#privacy" aria-label="Link to this section">#</a></h2>
+<p>The client may send the full HTTP context. Two settings keep the most sensitive parts out of the exception page, the exports and the share links:</p>
+<div class="code"><div class="code-bar"><span>.env</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code><span class="k">BOOGLE_UI_SHOW_HTTP_HEADERS</span>=false
+<span class="k">BOOGLE_UI_SHOW_HTTP_SESSION</span>=false</code></pre></div><p>Share links never show the affected user. To keep something from reaching Boogle at all, filter it in the client’s <code>config/boogle.php</code> of the monitored app.</p>
+<h2 id="headers">Headers<a class="anchor" href="#headers" aria-label="Link to this section">#</a></h2>
+<p>Every page of the panel is sent with <code>X-Frame-Options: DENY</code>, <code>X-Content-Type-Options: nosniff</code>, a strict referrer policy, a restrictive permissions policy and <code>X-Robots-Tag: noindex</code>. Over HTTPS, page data kept in the browser’s history is encrypted, so the back button shows nothing after signing out.</p>
+    </article>
+    <nav class="pager" aria-label="Next and previous">
+      <a class="prev" href="/docs/updates/"><small>← Previous</small>Updates</a>      <a class="next" href="/docs/configuration/"><small>Next →</small>Configuration</a>    </nav>
+  </main>
+  <aside class="toc" aria-label="On this page">
+          <h5>On this page</h5>
+      <ul><li class=""><a href="#users">Users and roles</a></li><li class=""><a href="#two-factor">Two-factor authentication</a></li><li class=""><a href="#limits">Throttling</a></li><li class=""><a href="#privacy">Privacy</a></li><li class=""><a href="#headers">Headers</a></li></ul>
+        <a class="edit" href="https://github.com/andreapollastri/boogle/edit/main/tools/docs-site/pages/security.php"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
+  </aside>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="/"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path class="logo-fg" d="M9 8h2v2H9zM21 8h2v2h-2zM11 10h2v2h-2zM19 10h2v2h-2zM9 12h14v2H9zM7 14h4v2H7zM13 14h6v2h-6zM21 14h4v2h-4zM5 16h22v2H5zM5 18h2v4H5zM9 18h14v2H9zM25 18h2v4h-2zM9 20h2v2H9zM21 20h2v2h-2zM11 22h4v2h-4zM17 22h4v2h-4z"/><path class="logo-eye" d="M11 14h2v2h-2zM19 14h2v2h-2z"/></svg><span>Boogle</span></a>
+        <p>Exceptions and uptime of your Laravel apps, on your own server.<br>Open source, MIT. Made in Milan by <a href="https://web.ap.it">Andrea Pollastri</a>.</p>
+      </div>
+      <div><h4>Start</h4><ul><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/demo/">Demo data</a></li><li><a href="/docs/upgrading/">Upgrading to 2.0</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul></div>
+      <div><h4>Docs</h4><ul><li><a href="/docs/exceptions/">Triage</a></li><li><a href="/docs/uptime/">Uptime</a></li><li><a href="/docs/client/">Client apps</a></li><li><a href="/docs/api/">Admin API</a></li></ul></div>
+      <div><h4>Project</h4><ul><li><a href="https://github.com/andreapollastri/boogle">GitHub</a></li><li><a href="https://github.com/andreapollastri/boogle/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/andreapollastri/boogle/releases">Releases</a></li><li><a href="https://github.com/andreapollastri/boogle/issues">Issues</a></li></ul></div>
+      <div><h4>Family</h4><ul><li><a href="https://larapilot.web.ap.it/">Larapilot</a></li><li><a href="https://cipi.sh/">Cipi</a></li><li><a href="https://studio.web.ap.it/">Studio</a></li><li><a href="https://hackly.web.ap.it/">Hackly</a></li><li><a href="https://johnny.web.ap.it/">Johnny</a></li></ul></div>
+    </div>
+    <div class="footer-bottom"><span>© 2026 Andrea Pollastri · MIT License</span><span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a></span></div>
+  </div>
+</footer>
+<div class="search-dialog" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <div class="search-panel">
+    <label class="search-input"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="sr-only">Search the docs</span><input type="search" placeholder="Search the docs — triage, uptime, client, API…" autocomplete="off" spellcheck="false"></label>
+    <div class="search-results" role="listbox" aria-label="Results"></div>
+    <div class="search-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to open</span><span><kbd>esc</kbd> to close</span></div>
+  </div>
+</div>
+<script src="/assets/site.js?v=ae82de8a6e" defer></script>
+</body>
+</html>
