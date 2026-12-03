@@ -36,6 +36,7 @@ return [
 
     'history' => [
         // Page data in the browser history is encrypted, so the back button shows nothing after a sign-out.
+        // Only over HTTPS (and on localhost): see HandleInertiaRequests::handle().
         'encrypt' => (bool) env('INERTIA_ENCRYPT_HISTORY', true),
     ],
 

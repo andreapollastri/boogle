@@ -51,6 +51,17 @@ export default function Profile(props: Props) {
         window.history.replaceState(window.history.state, '', `#${section}`);
     }, [section]);
 
+    // A link to another section of this page (#security) switches to it.
+    useEffect(() => {
+        const onHash = () => {
+            const key = SECTIONS.find(([k]) => k === window.location.hash.slice(1))?.[0];
+            if (key) setSection(key);
+        };
+        window.addEventListener('hashchange', onHash);
+
+        return () => window.removeEventListener('hashchange', onHash);
+    }, []);
+
     useEffect(() => {
         if (props.plainToken) setSection('tokens');
         if (props.recoveryCodes || props.twoFactor.pending) setSection('security');
