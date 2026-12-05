@@ -23,7 +23,7 @@ return [
     ['GET', '<code>/api/admin/projects/{project}/exceptions/{id}</code>', 'One exception, with its raw payload and its history'],
     ['PATCH', '<code>/api/admin/projects/{project}/exceptions/{id}/status</code>', 'Change the status, with an optional note'],
 ]) ?>
-<?= code("curl -X PATCH https://boogle.example.com/api/admin/projects/$PROJECT/exceptions/$ID/status \\\n  -H \"Authorization: Bearer \$BOOGLE_TOKEN\" -H 'Content-Type: application/json' \\\n  -d '{\"status\":\"FIXED\",\"comment\":\"Deployed in release 2.3.1\"}'") ?>
+<?= code("curl -X PATCH https://boogle.example.com/api/admin/projects/\$PROJECT/exceptions/\$ID/status \\\n  -H \"Authorization: Bearer \$BOOGLE_TOKEN\" -H 'Content-Type: application/json' \\\n  -d '{\"status\":\"FIXED\",\"comment\":\"Deployed in release 2.3.1\"}'") ?>
 <p>The change is recorded in the history of the exception as <em>API</em>, with the token’s user and the note.</p>
 
 <h2>The reference</h2>
