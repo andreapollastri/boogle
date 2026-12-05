@@ -29,7 +29,9 @@ Install: `git clone https://github.com/andreapollastri/boogle.git && cd boogle &
 
 - [Production](https://boogle.web.ap.it/docs/production/): Run Boogle on a server: the scheduler in cron, queue workers with Supervisor or systemd, deploying with Cipi or Deployer, and the checklist after a deploy.
 - [Updates](https://boogle.web.ap.it/docs/updates/): Boogle keeps itself up to date: stable or beta channel, nightly or on demand, with a database backup, a boot check and a rollback when a step fails.
-- [Security & privacy](https://boogle.web.ap.it/docs/security/): Users and roles, project owners, two-factor authentication with recovery codes, throttling and rate limits, security headers, and how Boogle keeps sensitive request data out of sight.
+- [Security & privacy](https://boogle.web.ap.it/docs/security/): Users and roles, project owners, second factors (authenticator app, passkeys, codes by email), throttling and rate limits, security headers, and how Boogle keeps sensitive request data out of sight.
+- [Single sign-on](https://boogle.web.ap.it/docs/single-sign-on/): Sign in to Boogle with Checkin, Microsoft Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID, Zitadel or any OpenID Connect provider: who gets in, with which role, and the second factor.
+- [Audit log](https://boogle.web.ap.it/docs/audit-log/): Who signed in, who tried, and who changed what in Boogle: filters, details, CSV export, and the rules that keep it within the GDPR.
 - [Configuration](https://boogle.web.ap.it/docs/configuration/): Every setting of Boogle: database, mail and queue, ingestion rate limit, uptime timeout and concurrency, retention of exceptions, outages and uptime checks, privacy and updates.
 - [Upgrading to 2.0](https://boogle.web.ap.it/docs/upgrading/): Upgrade a Boogle 1.x installation to 2.0: PHP 8.4, the self-updater or a manual deploy, what changes for users and the API, and what stays the same.
 

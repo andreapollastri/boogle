@@ -16,7 +16,8 @@ Boogle is a self-hosted error tracker and uptime monitor for Laravel application
 - **Readable context**: application frames first and vendor frames folded, the request, the client, the affected user, the runtime; copy as Markdown for an issue or as a prompt for an AI agent.
 - **Uptime** every minute per project, confirmed by a second request before an outage opens, with 30 days of history and response times.
 - **Notifications** by email: one per error and window (snooze), outages and recoveries — to the project's members and its group's.
-- **Teams**: projects, groups, administrators and members, project owners, two-factor authentication with recovery codes, API tokens.
+- **Teams**: projects, groups, administrators and members, project owners, API tokens.
+- **Sign-in**: an authenticator app, passkeys or codes by email as the second factor; **single sign-on** with Checkin, Entra ID, Google, Okta, Keycloak or any OpenID Connect provider, roles included; an **audit log** kept the way the GDPR asks.
 - **Admin API** (Sanctum) for projects, groups and exception statuses, documented with OpenAPI at `/api/docs`.
 - **Self-updates**: stable or beta channel, nightly or on demand, with a database backup and a rollback.
 - A minimal panel built on [shadcn/ui](https://ui.shadcn.com/), light and dark, with a `⌘K` palette — on a phone too.
@@ -35,6 +36,21 @@ Boogle is a self-hosted error tracker and uptime monitor for Laravel application
 |---|---|
 | [![Command palette](docs/img/shots/palette-1080.webp)](docs/img/shots/palette.webp) | [![Dark mode](docs/img/shots/exception-dark-1080.webp)](docs/img/shots/exception-dark.webp) |
 | Any project, page or issue code, from anywhere. | Follows the system, or your choice in Profile. |
+
+## Sign-in, single sign-on and audit log
+
+- **Second factor** after the password, whichever each person sets up in **Profile → Security**: an **authenticator app** (QR code, recovery codes), a **passkey or security key** of the same account — which also signs in without the password — or a **code by email**.
+- **Single sign-on** (**Administration → Single sign-on**) with any OpenID Connect provider — presets for **Checkin**, Microsoft Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID and Zitadel —, Authorization Code with PKCE and verified ID tokens; accounts created at the first sign-in or not, allowed email domains, the provider's second factor or Boogle's own too, sign-out at the provider, *single sign-on only* (administrators keep the password as the way back in), and a provider in `.env` (`SSO_OIDC_*`).
+- **Audit log** (**Administration → Audit log**): sign-ins, failed attempts, lockouts, second factors, single sign-on, and the changes to projects, groups, users, the triage of exceptions, API tokens and updates, with who, from where and when; filters and CSV export. Kept the way the GDPR asks: `AUDIT_RETENTION_DAYS` (365) then deleted every night, `AUDIT_MASK_IP` for shortened addresses, no secrets, and a pseudonym for deleted accounts.
+
+**Roles from the provider**: name the claim that carries groups or roles (`roles` with [Checkin](https://checkin.web.ap.it/), `groups` with Entra ID, Okta, Keycloak; nested with dots, like `realm_access.roles`) and map its values onto the roles of Boogle (Administrator, Member): the first rule that matches wins; without a match a new account gets the default role; *Follow the provider at every sign-in* applies the rules again at each sign-in, never demoting the last administrator. With Checkin, give each person their roles in the application there (*Applications → Boogle → Roles*) and map them here: `admin` → Administrator, `member` → Member. In `.env`: `SSO_OIDC_ROLE_CLAIM=roles`, `SSO_OIDC_ROLE_MAP="admin=admin,member=member"`, `SSO_OIDC_SYNC_ROLES=true`.
+
+| Single sign-on | Audit log | Second factor |
+|---|---|---|
+| [![Single sign-on](docs/img/shots/sso-provider-1080.webp)](docs/img/shots/sso-provider.webp) | [![Audit log](docs/img/shots/audit-1080.webp)](docs/img/shots/audit.webp) | [![Second factor](docs/img/shots/two-factor-challenge-1080.webp)](docs/img/shots/two-factor-challenge.webp) |
+| A Checkin provider: the roles claim and its rules. | Who signed in, who tried, who changed what. | A passkey of the account, or a code by email. |
+
+Details: [Single sign-on](https://boogle.web.ap.it/docs/single-sign-on/) · [Audit log](https://boogle.web.ap.it/docs/audit-log/).
 
 ## Requirements
 

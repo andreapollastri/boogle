@@ -29,9 +29,6 @@ GET/api/admin/projects/{project}/exceptionsOne project, filtered by status
 GET/api/admin/projects/{project}/exceptions/{id}One exception, with its raw payload and its history
 PATCH/api/admin/projects/{project}/exceptions/{id}/statusChange the status, with an optional note
 
-Warning: Undefined variable $PROJECT in /home/claude/boogle/tools/docs-site/pages/api.php on line 26
-
-Warning: Undefined variable $ID in /home/claude/boogle/tools/docs-site/pages/api.php on line 26
 Terminal
 curl -X PATCH https://boogle.example.com/api/admin/projects//exceptions//status \
  -H "Authorization: Bearer $BOOGLE_TOKEN" -H 'Content-Type: application/json' \
@@ -46,6 +43,34 @@ The full reference — parameters, bodies, examples and answers — is a page of
 Limits
 
 The admin API accepts 120 requests a minute per token, ingestion BOOGLE_INGEST_PER_MINUTE reports a minute per project key (600 by default). Past the limit the answer is 429.
+
+---
+
+# Audit log
+
+URL: https://boogle.web.ap.it/docs/audit-log/
+
+Who signed in, who tried, and who changed what in Boogle: filters, details, CSV export, and the rules that keep it within the GDPR.
+
+What it records
+
+Administration → Audit log (administrators) lists, newest first:
+
+ Access — sign-ins and sign-outs (with the way in: password, passkey, single sign-on), failed attempts and lockouts, second factors switched on and off, passkeys added and removed, recovery codes, password resets, refused single sign-on attempts.
+
+ Actions — every change to projects, groups, users and single sign-on providers, the triage of exceptions (resolved, ignored, assigned), API tokens, second factors reset by an administrator and updates, with the values before and after; accounts created and roles changed by single sign-on; exports of the audit log itself.
+
+Each entry says who did it (or the address that was typed, for a failed attempt), on what, from which address and with which browser. Filter by kind, event, person, address and dates; open an entry for its details; Export CSV downloads what the filters show.
+
+Kept the way the GDPR asks
+
+How
+RetentionEntries older than AUDIT_RETENTION_DAYS (365) are deleted every night by the scheduler (model:prune).
+AddressesAUDIT_MASK_IP=true keeps only the network: IPv4 /24, IPv6 /48. AUDIT_STORE_USER_AGENT=false keeps no browser.
+SecretsPasswords, tokens, client secrets, recovery codes and codes by email never reach an entry.
+ErasureDeleting an account replaces its name and email with a pseudonym (Deleted account #…) and drops address and browser, in every entry about it and in the failed attempts typed with its address: what happened stays, who it was does not.
+
+Turn the log off with AUDIT_ENABLED=false — not recommended: it is how you answer “who did this?” and how you notice someone guessing passwords.
 
 ---
 
@@ -756,7 +781,7 @@ UAn exceptionBack to the list, filters as they were
 
 URL: https://boogle.web.ap.it/docs/security/
 
-Users and roles, project owners, two-factor authentication with recovery codes, throttling and rate limits, security headers, and how Boogle keeps sensitive request data out of sight.
+Users and roles, project owners, second factors (authenticator app, passkeys, codes by email), throttling and rate limits, security headers, and how Boogle keeps sensitive request data out of sight.
 
 Users and roles
 
@@ -769,11 +794,16 @@ Settings, installation, token, deleteAll projectsProjects they own
 Groups, users, updatesYesNo
 Admin APIYesNo (403)
 
-Two-factor authentication
+Second factor
 
-From Profile → Security: scan the QR code with an authenticator app (1Password, Google Authenticator, Authy…), enter the six digits, and save the eight recovery codes shown once. Each code signs in once when the phone is not at hand; new ones can be made with the password.
+From Profile → Security, each person adds one or more second factors; after the password, Boogle asks for one of them:
 
-Turning two-factor off asks for the password. An administrator can turn it off for someone who lost both phone and codes, from the user’s page.
+Second factorHow it works
+Authenticator appScan the QR code with an authenticator app (1Password, Google Authenticator, Authy…), enter the six digits, and save the eight recovery codes shown once: each signs in once when the phone is not at hand.
+Passkey or security keyA fingerprint, a face or a YubiKey. It signs in without the password (it already is two factors), or confirms the second step after it — only the passkeys of that same account are asked for. A passkey cannot be phished.
+Codes by emailA 6-digit code sent after the password, switched on with a first code that proves the mailbox. It works for ten minutes and five attempts, in the browser that asked for it.
+
+Turning a factor off asks for the password. An administrator can remove the second factors of someone who lost them, from the user’s page. People who sign in through single sign-on use the second factor of the provider, unless you ask for Boogle’s too. Every change lands in the audit log.
 
 Throttling
 
@@ -839,6 +869,72 @@ Share links
 Share link creates a read-only page of the exception at /e/<random>, for someone without an account — a freelancer, a vendor, a client. It shows the summary, the stack trace, the request and the runtime, and offers the same two exports. It never shows the affected user, is not indexed by search engines, and is rate limited.
 
 Unshare turns the link off; sharing again makes a new address.
+
+---
+
+# Single sign-on
+
+URL: https://boogle.web.ap.it/docs/single-sign-on/
+
+Sign in to Boogle with Checkin, Microsoft Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID, Zitadel or any OpenID Connect provider: who gets in, with which role, and the second factor.
+
+Add a provider
+
+Administration → Single sign-on (administrators) connects any OpenID Connect provider. Presets fill in the usual values for Checkin, Microsoft Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID and Zitadel; any other provider works from its issuer address.
+
+ Add a provider, pick its preset, and register the callback address it shows at the provider: https://your-boogle/auth/sso/{name}/callback.
+
+ Paste the client ID and the secret (none for a public client: PKCE is always used). Test the connection reads the provider's configuration and keys without signing anybody in.
+
+ Decide who gets in: only the people who already have an account, or everyone the provider vouches for — optionally only from some email domains.
+
+Sign-in uses the Authorization Code flow with PKCE, a state and a nonce; ID tokens are verified against the provider's published keys (RS256, ES256…), their issuer, audience and expiry. An account is found by its email only when the provider says the address is verified (or when you trust its addresses), and by the provider's subject from then on, so a changed email at the provider does not move the sign-in to somebody else.
+
+Roles from the provider
+
+Boogle has 2 roles. The provider can choose them, with the claim that carries groups or roles and a few rules.
+
+RoleWhat it can do
+AdministratorEvery project, groups, users, single sign-on, the audit log and updates
+MemberThe projects assigned to them, to their groups, and those they created
+
+ Claim that carries groups or roles — the name of the claim in the ID token: roles with Checkin, groups with Entra ID, Okta, Keycloak, Authentik and Pocket ID; a nested claim with dots, like realm_access.roles. Ask for it in the scopes when the provider needs that (roles with Checkin, groups with Okta).
+
+ Rules — value → role, in order: the first value found in the claim wins, so put the administrators first.
+
+ Role of new accounts — what an account created at the first sign-in gets when no rule matches.
+
+ Follow the provider at every sign-in — off, the rules apply only when the account is created and the role is then yours to change in Boogle; on, every sign-in applies them again, except when no rule matches (the role stays) and to the last administrator, who is never demoted.
+
+With Checkin: give each person their roles in the application there (Applications → Boogle → Roles) or default roles to everyone, then map them here: admin → Administrator, member → Member. The projects a member sees are still assigned in Users and Groups.
+
+The second factor
+
+By default the provider answers for the second factor — Checkin asks for a passkey, the authenticator app or a code by email, and says so in the token. Turn on Still ask for our second factor to also ask for the one set up in Boogle, after the provider. Sign out at the provider too ends the session there as well when people sign out of Boogle.
+
+Single sign-on only
+
+Single sign-on only leaves passwords and passkeys to the administrators, at /login?local=1, as the way back in when the provider is not available: everyone else signs in with the account of the organisation. It turns itself off when the last provider is removed or disabled, so nobody is locked out.
+
+In the environment
+
+One provider can be described in .env instead of the interface — handy for installations set up as code; it shows as read-only.
+
+.env
+SSO_OIDC_NAME=Checkin
+SSO_OIDC_ISSUER=https://checkin.example.com
+SSO_OIDC_CLIENT_ID=
+SSO_OIDC_CLIENT_SECRET=
+SSO_OIDC_SCOPES="openid profile email roles"
+SSO_OIDC_CREATE_USERS=true
+SSO_OIDC_ALLOWED_DOMAINS=example.com
+SSO_OIDC_ROLE_CLAIM=roles
+SSO_OIDC_ROLE_MAP="admin=admin,member=member"
+SSO_OIDC_SYNC_ROLES=true
+SSO_OIDC_REQUIRES_SECOND_FACTOR=false
+SSO_OIDC_LOGOUT_AT_PROVIDER=true
+
+Providers must be reached over HTTPS; plain HTTP is accepted for a provider on the same machine, or everywhere with SSO_ALLOW_INSECURE_HTTP=true — for development only.
 
 ---
 
