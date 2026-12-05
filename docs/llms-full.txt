@@ -30,7 +30,7 @@ GET/api/admin/projects/{project}/exceptions/{id}One exception, with its raw payl
 PATCH/api/admin/projects/{project}/exceptions/{id}/statusChange the status, with an optional note
 
 Terminal
-curl -X PATCH https://boogle.example.com/api/admin/projects//exceptions//status \
+curl -X PATCH https://boogle.example.com/api/admin/projects/$PROJECT/exceptions/$ID/status \
  -H "Authorization: Bearer $BOOGLE_TOKEN" -H 'Content-Type: application/json' \
  -d '{"status":"FIXED","comment":"Deployed in release 2.3.1"}'
 
