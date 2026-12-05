@@ -1,4 +1,4 @@
-# Boogle 2.0.0 — the documentation
+# Boogle 2.1.0 — the documentation
 
 Source: https://boogle.web.ap.it/
 
@@ -341,7 +341,7 @@ URL: https://boogle.web.ap.it/
 
 Boogle is an open-source, self-hosted Laravel app that collects the exceptions of your Laravel applications, checks they are up every minute, and makes triage fast: issue codes, ⌘K, J/K, share links and AI-ready exports.
 
-v2.0.0A new panel on shadcn/ui, dark mode, recovery codes, faster checks
+v2.1.0A new panel on shadcn/ui, dark mode, recovery codes, faster checks
  Your errors,on your server.
 
  Boogle collects the exceptions of your Laravel apps and checks every minute that they are up. Each error gets an issue code, repeats are counted, the team gets one email per error and window — and triage is a keyboard away. Self-hosted, open source, yours.
@@ -1095,6 +1095,23 @@ Turn monitoring on or off, and set the health-check URL, per project in Settings
 URL: https://boogle.web.ap.it/docs/whats-new/
 
 Boogle 2.0: a new panel in React and shadcn/ui with dark mode, two-factor recovery codes, project owners, rate limits, concurrent uptime checks with confirmation, lighter digests and configurable retention.
+
+New in 2.1
+
+ Single sign-on
+Any OpenID Connect provider — Checkin, Entra ID, Google, Okta, Keycloak and more — with roles from a claim and single sign-on only. See Single sign-on.
+
+ Passkeys and codes by email
+Sign in without a password, or use a passkey or a code by email as the second factor beside the authenticator app.
+
+ Audit log
+Sign-ins, failures, second factors and the changes people make, with filters, CSV export and GDPR rules. See Audit log.
+
+ The sign-in page of the family
+The form on one side and, from 1024px, a dark panel in Boogle's violet with the motto See what broke. Fix it. It fits the window at any size, a 13″ laptop included.
+
+ PostgreSQL
+Opening a project no longer answers 500 on PostgreSQL (#4).
 
 A new panel
 

@@ -9,6 +9,15 @@ return [
     'og' => ['title' => 'Boogle 2: {a new panel}', 'kicker' => 'What’s new'],
     'body' => function () { ?>
 
+<h3 id="v2-1">New in 2.1</h3>
+<div class="defs">
+  <dl><dt>Single sign-on</dt><dd>Any OpenID Connect provider — Checkin, Entra ID, Google, Okta, Keycloak and more — with roles from a claim and single sign-on only. See <a href="/docs/single-sign-on/">Single sign-on</a>.</dd></dl>
+  <dl><dt>Passkeys and codes by email</dt><dd>Sign in without a password, or use a passkey or a code by email as the second factor beside the authenticator app.</dd></dl>
+  <dl><dt>Audit log</dt><dd>Sign-ins, failures, second factors and the changes people make, with filters, CSV export and GDPR rules. See <a href="/docs/audit-log/">Audit log</a>.</dd></dl>
+  <dl><dt>The sign-in page of the family</dt><dd>The form on one side and, from 1024px, a dark panel in Boogle's violet with the motto <em>See what broke. Fix it.</em> It fits the window at any size, a 13&Prime; laptop included.</dd></dl>
+  <dl><dt>PostgreSQL</dt><dd>Opening a project no longer answers 500 on PostgreSQL (#4).</dd></dl>
+</div>
+
 <h2>A new panel</h2>
 <p>The interface is now a React application on <a href="https://inertiajs.com/">Inertia</a> and <a href="https://ui.shadcn.com/">shadcn/ui</a>: minimal, fast between pages, and the same everywhere.</p>
 <?= shots(shot('dashboard', 'The dashboard in the light theme'), shot('dashboard-dark', 'The dashboard in the dark theme')) ?>

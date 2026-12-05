@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.1.0
+
+Sign-in for teams: single sign-on, passkeys, codes by email and an audit log, behind the sign-in page every product of the family shares. Four new migrations, run by the updater; `andreapollastri/boogle-client` and the admin API stay compatible.
+
+### Sign-in
+
+- **Single sign-on** with any OpenID Connect provider — Checkin, Microsoft Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID, Zitadel or one of your own — set up in the interface or in the environment (`SSO_OIDC_*`): Authorization Code with PKCE, ID tokens checked against the provider's keys, accounts linked by the provider's subject, allowed domains, roles from a claim of the provider, single sign-on only, and sign-out at the provider.
+- **Passkeys and security keys**: sign in without a password, or use one as the second factor after the password.
+- **Codes by email** as a second factor, beside the authenticator app and its recovery codes.
+- **Confirm it is you** — with the password, a passkey or the provider — before sensitive changes.
+- **The sign-in page of the family.** The sign-in, the second factor, the code by email, the password reset and the confirmation share one full-screen layout with the other products: the form on one side and, from 1024px, a dark panel in Boogle's violet with the motto *See what broke. Fix it.* It fits the window at any size — a 13" laptop included — and keeps still when the system asks for reduced motion.
+
+### Audit log
+
+- **Audit log** for administrators: sign-ins, failures, lockouts, second factors, single sign-on and the changes people make, with filters and CSV export.
+- **GDPR**: entries are kept `AUDIT_RETENTION_DAYS` (365) and pruned every night, addresses can be shortened (`AUDIT_MASK_IP`), no secrets are written, and deleted accounts keep their history under a pseudonym.
+
+### Fixed
+
+- **PostgreSQL: opening a project answered 500** ([#4](https://github.com/andreapollastri/boogle/issues/4)). The uptime overview compared the boolean `success` with `1`, which PostgreSQL refuses; it reads the boolean now, on every database. CI runs the tests on PostgreSQL as well as SQLite.
+- Docs: the curl example that changes the status of an exception lost `$PROJECT` and `$ID`.
+
 ## 2.0.0
 
 A new panel and a sturdier server, on the same database: 2.0 adds no migration, and `andreapollastri/boogle-client` and the admin API stay compatible. See [Upgrading to 2.0](https://boogle.web.ap.it/docs/upgrading/).

@@ -25,7 +25,7 @@ final class UptimeOverview
         $totals = UptimeCheck::query()
             ->where('project_id', $project->id)
             ->where('checked_at', '>=', $from)
-            ->selectRaw('COUNT(*) as total, SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) as successful, AVG(CASE WHEN success = 1 THEN response_time_ms END) as avg_ms')
+            ->selectRaw('COUNT(*) as total, SUM(CASE WHEN success THEN 1 ELSE 0 END) as successful, AVG(CASE WHEN success THEN response_time_ms END) as avg_ms')
             ->first();
 
         $total = (int) ($totals->total ?? 0);
@@ -55,7 +55,7 @@ final class UptimeOverview
         $daily = UptimeCheck::query()
             ->where('project_id', $project->id)
             ->where('checked_at', '>=', $from)
-            ->selectRaw('DATE(checked_at) as day, COUNT(*) as total, SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) as successes, AVG(CASE WHEN success = 1 THEN response_time_ms END) as avg_ms')
+            ->selectRaw('DATE(checked_at) as day, COUNT(*) as total, SUM(CASE WHEN success THEN 1 ELSE 0 END) as successes, AVG(CASE WHEN success THEN response_time_ms END) as avg_ms')
             ->groupByRaw('DATE(checked_at)')
             ->get()
             ->keyBy(fn ($r) => Carbon::parse($r->day)->toDateString());

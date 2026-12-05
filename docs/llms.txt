@@ -1,6 +1,6 @@
 # Boogle
 
-> Boogle is an open-source (MIT), self-hosted Laravel application that tracks the exceptions of other Laravel applications and monitors their uptime (andreapollastri/boogle). Monitored apps report through the andreapollastri/boogle-client package; Boogle gives each exception an issue code (#BUG42, #SHOP7, #OUT3 for outages), groups repeated errors, emails digests, checks every project once a minute, and offers fast triage (Open, Read, Fixed, Done), a ⌘K palette, share links, exports as Markdown or AI prompts, an admin API, and self-updates. Version 2.0.0.
+> Boogle is an open-source (MIT), self-hosted Laravel application that tracks the exceptions of other Laravel applications and monitors their uptime (andreapollastri/boogle). Monitored apps report through the andreapollastri/boogle-client package; Boogle gives each exception an issue code (#BUG42, #SHOP7, #OUT3 for outages), groups repeated errors, emails digests, checks every project once a minute, and offers fast triage (Open, Read, Fixed, Done), a ⌘K palette, share links, exports as Markdown or AI prompts, an admin API, and self-updates. Version 2.1.0.
 
 Install: `git clone https://github.com/andreapollastri/boogle.git && cd boogle && composer run setup` on a server with PHP 8.4, Composer and Node. The whole documentation as one text file: https://boogle.web.ap.it/llms-full.txt
 
