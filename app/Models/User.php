@@ -2,20 +2,27 @@
 
 namespace App\Models;
 
+use App\Audit\Audit;
+use App\Audit\Audited;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Laravel\Passkeys\Contracts\PasskeyUser;
+use Laravel\Passkeys\PasskeyAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 
-class User extends Authenticatable
+class User extends Authenticatable implements PasskeyUser
 {
+    use Audited;
+
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable, PasskeyAuthenticatable;
 
     protected $fillable = [
         'name',
@@ -44,7 +51,32 @@ class User extends Authenticatable
             'is_admin' => 'boolean',
             'google2fa_enabled_at' => 'datetime',
             'google2fa_recovery_codes' => 'array',
+            'email_two_factor_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // What the account did stays in the audit log; who it was does not (GDPR, art. 17).
+        static::deleted(fn (User $user) => Audit::forget($user));
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function auditExcept(): array
+    {
+        return ['google2fa_enabled_at', 'email_two_factor_at', 'settings'];
+    }
+
+    /**
+     * The people a provider of single sign-on knows as this account.
+     *
+     * @return HasMany<SsoIdentity, $this>
+     */
+    public function ssoIdentities(): HasMany
+    {
+        return $this->hasMany(SsoIdentity::class);
     }
 
     public function projects()
@@ -138,6 +170,22 @@ class User extends Authenticatable
     public function hasTwoFactorEnabled(): bool
     {
         return ! empty($this->google2fa_secret) && $this->google2fa_enabled_at !== null;
+    }
+
+    /**
+     * Codes by email as the second factor (when there is no authenticator app, or instead of it).
+     */
+    public function usesEmailCodes(): bool
+    {
+        return $this->email_two_factor_at !== null;
+    }
+
+    /**
+     * Any second factor: an authenticator app, a passkey or security key, or codes by email.
+     */
+    public function hasSecondFactor(): bool
+    {
+        return $this->hasTwoFactorEnabled() || $this->usesEmailCodes() || $this->passkeys()->exists();
     }
 
     /**

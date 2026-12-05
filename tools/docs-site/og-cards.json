@@ -12,6 +12,12 @@
         "path": "/docs/api/"
     },
     {
+        "slug": "audit-log",
+        "title": "Who did {what}, and when",
+        "kicker": "Docs · Run",
+        "path": "/docs/audit-log/"
+    },
+    {
         "slug": "client",
         "title": "Connect an app in {three lines of .env}",
         "kicker": "Docs · Connect",
@@ -88,6 +94,12 @@
         "title": "Markdown for the issue, {a prompt for the agent}",
         "kicker": "Docs · Use",
         "path": "/docs/sharing/"
+    },
+    {
+        "slug": "single-sign-on",
+        "title": "One account, {every door}",
+        "kicker": "Docs · Run",
+        "path": "/docs/single-sign-on/"
     },
     {
         "slug": "updates",

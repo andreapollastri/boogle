@@ -3,7 +3,7 @@
 return [
     'path' => '/docs/security/',
     'title' => 'Security & privacy',
-    'description' => 'Users and roles, project owners, two-factor authentication with recovery codes, throttling and rate limits, security headers, and how Boogle keeps sensitive request data out of sight.',
+    'description' => 'Users and roles, project owners, second factors (authenticator app, passkeys, codes by email), throttling and rate limits, security headers, and how Boogle keeps sensitive request data out of sight.',
     'lead' => 'Boogle holds your users’ requests. It keeps them on your server, shows them only to the people of each project, and lets you hide the parts that are nobody’s business.',
     'og' => ['title' => 'Your users’ requests, {in good hands}', 'kicker' => 'Docs · Run'],
     'body' => function () { ?>
@@ -19,10 +19,15 @@ return [
     ['Admin API', 'Yes', 'No (403)'],
 ]) ?>
 
-<h2 id="two-factor">Two-factor authentication</h2>
-<p>From <strong>Profile → Security</strong>: scan the QR code with an authenticator app (1Password, Google Authenticator, Authy…), enter the six digits, and save the <strong>eight recovery codes</strong> shown once. Each code signs in once when the phone is not at hand; new ones can be made with the password.</p>
-<?= shot('profile-2fa', 'Profile, Security: the password and the two-factor setup with its QR code') ?>
-<p>Turning two-factor off asks for the password. An administrator can turn it off for someone who lost both phone and codes, from the user’s page.</p>
+<h2 id="two-factor">Second factor</h2>
+<p>From <strong>Profile → Security</strong>, each person adds one or more second factors; after the password, Boogle asks for one of them:</p>
+<?= table(['Second factor', 'How it works'], [
+    ['Authenticator app', 'Scan the QR code with an authenticator app (1Password, Google Authenticator, Authy…), enter the six digits, and save the <strong>eight recovery codes</strong> shown once: each signs in once when the phone is not at hand.'],
+    ['Passkey or security key', 'A fingerprint, a face or a YubiKey. It signs in <strong>without the password</strong> (it already is two factors), or confirms the second step after it — only the passkeys of that same account are asked for. A passkey cannot be phished.'],
+    ['Codes by email', 'A 6-digit code sent after the password, switched on with a first code that proves the mailbox. It works for ten minutes and five attempts, in the browser that asked for it.'],
+]) ?>
+<?= shots(shot('profile-security', 'Profile, Security: the password, the authenticator app, passkeys and codes by email'), shot('two-factor-challenge', 'After the password: a passkey of this account, or a code by email')) ?>
+<p>Turning a factor off asks for the password. An administrator can remove the second factors of someone who lost them, from the user’s page. People who sign in through <a href="/docs/single-sign-on/">single sign-on</a> use the second factor of the provider, unless you ask for Boogle’s too. Every change lands in the <a href="/docs/audit-log/">audit log</a>.</p>
 
 <h2 id="limits">Throttling</h2>
 <ul>

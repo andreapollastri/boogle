@@ -2,27 +2,37 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Audit\Audit;
+use App\Auth\SecondFactor;
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * The second step with an authenticator app (or one of its recovery codes). The same page offers a
+ * passkey or security key and a code by email, for whoever has them.
+ */
 class TwoFactorChallengeController extends Controller
 {
     private const MAX_ATTEMPTS = 5;
 
     public function create(Request $request): Response|RedirectResponse
     {
-        if (! $request->session()->has('auth.2fa.user_id')) {
+        if (($user = SecondFactor::challenged($request)) === null) {
             return redirect()->route('login');
         }
 
-        return Inertia::render('auth/two-factor-challenge');
+        $methods = SecondFactor::methods($user);
+
+        return Inertia::render('auth/two-factor-challenge', [
+            'authenticatorApp' => in_array(SecondFactor::APP, $methods, true),
+            'passkeys' => in_array(SecondFactor::PASSKEY, $methods, true),
+            'emailCodes' => in_array(SecondFactor::EMAIL, $methods, true),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -32,17 +42,10 @@ class TwoFactorChallengeController extends Controller
             'recovery_code' => ['nullable', 'string', 'max:32', 'required_without:code'],
         ]);
 
-        $userId = $request->session()->get('auth.2fa.user_id');
-        $remember = (bool) $request->session()->get('auth.2fa.remember', false);
-
-        if (! $userId) {
-            return redirect()->route('login');
-        }
-
-        $user = User::find($userId);
+        $user = SecondFactor::challenged($request);
 
         if (! $user || ! $user->hasTwoFactorEnabled()) {
-            $request->session()->forget(['auth.2fa.user_id', 'auth.2fa.remember']);
+            $request->session()->forget([SecondFactor::USER, SecondFactor::REMEMBER]);
 
             return redirect()->route('login')->withErrors([
                 'email' => __('Two-factor session expired. Please sign in again.'),
@@ -64,6 +67,7 @@ class TwoFactorChallengeController extends Controller
 
         if (! $valid) {
             RateLimiter::hit($key, 60);
+            Audit::access('auth.two-factor-failed', $user, ['method' => $field === 'recovery_code' ? 'recovery-code' : 'app']);
 
             throw ValidationException::withMessages([
                 $field => $field === 'recovery_code' ? __('Invalid recovery code.') : __('Invalid authentication code.'),
@@ -71,16 +75,13 @@ class TwoFactorChallengeController extends Controller
         }
 
         RateLimiter::clear($key);
-
-        Auth::login($user, $remember);
-        $request->session()->regenerate();
-        $request->session()->forget(['auth.2fa.user_id', 'auth.2fa.remember']);
-        $request->session()->put('auth.2fa.passed', true);
+        SecondFactor::complete($request, $user);
 
         $redirect = redirect()->intended(route('panel.dashboard'));
 
         if ($field === 'recovery_code') {
-            $left = $user->recoveryCodesLeft();
+            Audit::access('auth.recovery-code-used', $user, ['left' => $left = $user->recoveryCodesLeft()]);
+
             $redirect->with('success', $left > 0
                 ? trans_choice('{1} Signed in with a recovery code. :count code left.|[2,*] Signed in with a recovery code. :count codes left.', $left)
                 : __('Signed in with your last recovery code: create new ones from your profile.'));

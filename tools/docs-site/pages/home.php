@@ -38,7 +38,7 @@ return [
 
   <div class="wrap">
     <div class="showcase reveal">
-      <?= str_replace('<div class="clips" data-clips>', '<div class="clips" data-clips id="tour">', clips(['triage', 'resolve', 'bulk', 'palette', 'uptime', 'install'])) ?>
+      <?= str_replace('<div class="clips" data-clips>', '<div class="clips" data-clips id="tour">', clips(['triage', 'resolve', 'bulk', 'palette', 'uptime', 'install', 'access'])) ?>
       <div class="annot annot-l" aria-hidden="true">real screens, in motion<?= scribble(2) ?></div>
     </div>
     <div class="agents">

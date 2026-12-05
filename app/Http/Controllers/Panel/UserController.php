@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Panel;
 
+use App\Audit\Audit;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\ProjectGroup;
@@ -19,6 +20,7 @@ class UserController extends Controller
     {
         $users = User::query()
             ->withCount(['projects', 'assignedGroups'])
+            ->withExists(['passkeys', 'ssoIdentities'])
             ->orderByDesc('is_admin')
             ->orderBy('name')
             ->get();
@@ -29,7 +31,8 @@ class UserController extends Controller
                 'name' => $u->name,
                 'email' => $u->email,
                 'is_admin' => $u->isAdmin(),
-                'two_factor' => $u->hasTwoFactorEnabled(),
+                'two_factor' => $u->hasTwoFactorEnabled() || $u->usesEmailCodes() || $u->passkeys_exists,
+                'sso' => (bool) $u->sso_identities_exists,
                 'projects_count' => (int) $u->projects_count,
                 'groups_count' => (int) $u->assigned_groups_count,
                 'is_me' => $u->id === $request->user()->id,
@@ -84,7 +87,7 @@ class UserController extends Controller
                 'role' => $user->isAdmin() ? 'admin' : 'basic',
                 'project_ids' => $user->projects->pluck('id')->all(),
                 'group_ids' => $user->assignedGroups->pluck('id')->all(),
-                'two_factor' => $user->hasTwoFactorEnabled(),
+                'two_factor' => $user->hasSecondFactor(),
             ],
             'proposedPassword' => null,
             ...$this->options(),
@@ -126,9 +129,13 @@ class UserController extends Controller
             'google2fa_secret' => null,
             'google2fa_enabled_at' => null,
             'google2fa_recovery_codes' => null,
+            'email_two_factor_at' => null,
         ])->save();
+        $passkeys = $user->passkeys()->delete();
 
-        return back()->with('success', "Two-factor authentication turned off for {$user->name}: they sign in with the password alone until they set it up again.");
+        Audit::action('users.second-factor-reset', $user, ['passkeys_removed' => $passkeys]);
+
+        return back()->with('success', "Second factors turned off for {$user->name} (authenticator app, passkeys, codes by email): they sign in with the password alone until they set one up again.");
     }
 
     public function destroy(Request $request, User $user): RedirectResponse
