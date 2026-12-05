@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\ExceptionRecord;
 use App\Models\Project;
+use App\Models\UptimeCheck;
 use App\Models\User;
 use App\Notifications\ProjectOfflineAlert;
 use App\Notifications\ProjectOnlineAlert;
+use App\Support\UptimeOverview;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
@@ -50,6 +52,37 @@ class UptimeCheckTest extends TestCase
         $this->assertDatabaseHas('exception_status_events', ['exception_id' => $outage->id, 'to_status' => 'DONE', 'source' => 'system']);
         Notification::assertSentTo($owner, ProjectOnlineAlert::class);
         $this->assertSame(3, $project->uptimeChecks()->count());
+    }
+
+    /**
+     * The overview counts the checks that succeeded with SQL that every database accepts: on PostgreSQL `success` is a
+     * real boolean, and comparing it with 1 failed the project page (#4).
+     */
+    public function test_the_uptime_overview_counts_only_the_checks_that_succeeded(): void
+    {
+        $this->travelTo(now()->startOfDay()->addHours(12));
+        $project = Project::factory()->create(['url' => 'https://shop.example.com']);
+        $checks = [[true, 100], [true, 300], [false, 900], [true, 200]];
+
+        foreach ($checks as $i => [$success, $ms]) {
+            UptimeCheck::query()->create([
+                'project_id' => $project->id,
+                'success' => $success,
+                'response_time_ms' => $ms,
+                'http_status' => $success ? 200 : 503,
+                'checked_at' => now()->subMinutes(10 + $i),
+            ]);
+        }
+
+        $overview = UptimeOverview::for($project);
+
+        $this->assertSame(75.0, (float) $overview['uptime_30d']);
+        $this->assertSame(200, $overview['avg_ms_30d']);
+
+        $today = collect($overview['days'])->firstWhere('date', now()->toDateString());
+        $this->assertSame(4, $today['checks']);
+        $this->assertSame(75.0, (float) $today['uptime']);
+        $this->assertSame(200, $today['avg_ms']);
     }
 
     public function test_projects_without_uptime_are_not_pinged(): void
