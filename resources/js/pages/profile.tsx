@@ -1,6 +1,7 @@
 import { router, useForm } from '@inertiajs/react';
+import { usePasskeyRegister } from '@laravel/passkeys/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
-import { BellIcon, KeyRoundIcon, LoaderCircleIcon, MonitorIcon, MoonIcon, PaletteIcon, ShieldCheckIcon, SunIcon, Trash2Icon, UserIcon } from 'lucide-react';
+import { BellIcon, Building2Icon, FingerprintIcon, KeyRoundIcon, LoaderCircleIcon, MailIcon, MonitorIcon, MoonIcon, PaletteIcon, PlusIcon, ShieldCheckIcon, SunIcon, Trash2Icon, UserIcon } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { route } from 'ziggy-js';
 
@@ -26,6 +27,10 @@ interface Props {
     profile: { name: string; email: string; is_admin: boolean };
     notifications: { mail: boolean; snooze_minutes: number };
     twoFactor: { enabled: boolean; enabled_at: string | null; recovery_codes_left: number; pending: { secret: string; qr: string } | null };
+    emailCodes: { enabled: boolean; pending: boolean; email: string };
+    passkeys: { id: number; name: string; created_at: string | null; last_used_at: string | null }[];
+    identities: { id: number; provider: string; email: string | null; last_login_at: string | null }[];
+    confirmed: boolean;
     tokens: { id: number; name: string; created_at: string; last_used_at: string | null }[];
     plainToken: string | null;
     recoveryCodes: string[] | null;
@@ -90,7 +95,14 @@ export default function Profile(props: Props) {
                 </nav>
                 <div className="min-w-0 flex-1 space-y-6 lg:max-w-2xl">
                     {section === 'account' && <AccountSection profile={props.profile} />}
-                    {section === 'security' && <SecuritySection twoFactor={props.twoFactor} recoveryCodes={props.recoveryCodes} />}
+                    {section === 'security' && (
+                        <>
+                            <SecuritySection twoFactor={props.twoFactor} recoveryCodes={props.recoveryCodes} />
+                            <PasskeysCard passkeys={props.passkeys} confirmed={props.confirmed} />
+                            <EmailCodesCard emailCodes={props.emailCodes} />
+                            <SignInsCard identities={props.identities} />
+                        </>
+                    )}
                     {section === 'notifications' && <NotificationsSection notifications={props.notifications} />}
                     {section === 'tokens' && <TokensSection tokens={props.tokens} plainToken={props.plainToken} isAdmin={props.profile.is_admin} />}
                     {section === 'appearance' && <AppearanceSection />}
@@ -518,6 +530,195 @@ function AppearanceSection() {
                     </ToggleGroupItem>
                 </ToggleGroup>
                 <p className="mt-4 text-xs text-muted-foreground">Dates and times are shown in this browser’s time zone ({Intl.DateTimeFormat().resolvedOptions().timeZone}).</p>
+            </CardContent>
+        </Card>
+    );
+}
+
+function PasskeysCard({ passkeys, confirmed }: { passkeys: Props['passkeys']; confirmed: boolean }) {
+    const [name, setName] = useState('');
+    const passkey = usePasskeyRegister({
+        onSuccess: () => {
+            setName('');
+            router.reload({ only: ['passkeys'] });
+        },
+    });
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-sm">
+                    <FingerprintIcon className="size-4" />
+                    Passkeys and security keys
+                    {passkeys.length > 0 && <Badge variant="secondary">{passkeys.length}</Badge>}
+                </CardTitle>
+                <CardDescription className="text-xs">
+                    Sign in with your fingerprint, your face or a security key instead of the password, and use them as the second factor after it. A passkey cannot be phished.
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                {passkeys.length > 0 && (
+                    <ul className="divide-y rounded-md border">
+                        {passkeys.map((item) => (
+                            <li key={item.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
+                                <div className="min-w-0">
+                                    <p className="truncate font-medium">{item.name}</p>
+                                    <p className="text-xs text-muted-foreground">
+                                        {item.last_used_at ? (
+                                            <>
+                                                Last used <TimeAgo value={item.last_used_at} />
+                                            </>
+                                        ) : (
+                                            'Never used yet'
+                                        )}
+                                    </p>
+                                </div>
+                                {confirmed && (
+                                    <ConfirmAction
+                                        trigger={
+                                            <Button variant="ghost" size="icon" aria-label={`Remove ${item.name}`}>
+                                                <Trash2Icon />
+                                            </Button>
+                                        }
+                                        title={`Remove “${item.name}”?`}
+                                        description="It will no longer sign you in, nor work as your second factor."
+                                        confirm="Remove"
+                                        destructive
+                                        href={`/user/passkeys/${item.id}`}
+                                    />
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                {!passkey.isSupported ? (
+                    <p className="text-xs text-muted-foreground">This browser cannot create passkeys.</p>
+                ) : confirmed ? (
+                    <form
+                        className="flex flex-wrap items-end gap-2"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            void passkey.register(name.trim() || 'Passkey');
+                        }}
+                    >
+                        <Field id="passkey_name" label="Name" className="min-w-48 flex-1">
+                            <Input id="passkey_name" placeholder="MacBook, iPhone, YubiKey…" maxLength={255} value={name} onChange={(e) => setName(e.target.value)} />
+                        </Field>
+                        <Button type="submit" disabled={passkey.isLoading}>
+                            {passkey.isLoading ? <LoaderCircleIcon className="animate-spin" /> : <PlusIcon />}
+                            Add a passkey
+                        </Button>
+                        <InputError message={passkey.error ?? undefined} className="basis-full" />
+                    </form>
+                ) : (
+                    <Button variant="outline" asChild>
+                        <a href={route('password.confirm')}>
+                            <ShieldCheckIcon />
+                            Confirm it is you to manage passkeys
+                        </a>
+                    </Button>
+                )}
+            </CardContent>
+        </Card>
+    );
+}
+
+function EmailCodesCard({ emailCodes }: { emailCodes: Props['emailCodes'] }) {
+    const form = useForm({ code: '' });
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-sm">
+                    <MailIcon className="size-4" />
+                    Codes by email
+                    {emailCodes.enabled && <Badge>On</Badge>}
+                </CardTitle>
+                <CardDescription className="text-xs">A 6-digit code sent to {emailCodes.email} after the password: the second factor for whoever has no authenticator app at hand.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                {emailCodes.enabled ? (
+                    <PasswordAction
+                        href={route('panel.profile.email-codes.disable')}
+                        method="delete"
+                        title="Turn off codes by email?"
+                        description="You will no longer be asked for a code by email after your password."
+                        confirm="Turn off"
+                        destructive
+                        trigger={<Button variant="outline">Turn off</Button>}
+                    />
+                ) : emailCodes.pending ? (
+                    <form
+                        className="flex flex-wrap items-end gap-2"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            form.put(route('panel.profile.email-codes.enable'), { preserveScroll: true, onSuccess: () => form.reset() });
+                        }}
+                    >
+                        <Field id="email_code" label="Code from the email" error={form.errors.code} className="w-48">
+                            <Input id="email_code" inputMode="numeric" autoComplete="one-time-code" maxLength={12} value={form.data.code} onChange={(e) => form.setData('code', e.target.value)} />
+                        </Field>
+                        <SaveButton processing={form.processing}>Turn on</SaveButton>
+                        <Button type="button" variant="ghost" onClick={() => router.post(route('panel.profile.email-codes.send'), {}, { preserveScroll: true })}>
+                            Send a new code
+                        </Button>
+                    </form>
+                ) : (
+                    <Button variant="outline" onClick={() => router.post(route('panel.profile.email-codes.send'), {}, { preserveScroll: true })}>
+                        <MailIcon />
+                        Send me a code to turn them on
+                    </Button>
+                )}
+            </CardContent>
+        </Card>
+    );
+}
+
+function SignInsCard({ identities }: { identities: Props['identities'] }) {
+    if (identities.length === 0) {
+        return null;
+    }
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-sm">
+                    <Building2Icon className="size-4" />
+                    Single sign-on
+                </CardTitle>
+                <CardDescription className="text-xs">The accounts of your organisation that sign you in to Boogle.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <ul className="divide-y rounded-md border">
+                    {identities.map((identity) => (
+                        <li key={identity.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
+                            <div className="min-w-0">
+                                <p className="truncate font-medium">{identity.provider}</p>
+                                <p className="truncate text-xs text-muted-foreground">
+                                    {identity.email ?? '—'}
+                                    {identity.last_login_at && (
+                                        <>
+                                            {' · last sign-in '}
+                                            <TimeAgo value={identity.last_login_at} />
+                                        </>
+                                    )}
+                                </p>
+                            </div>
+                            <ConfirmAction
+                                trigger={
+                                    <Button variant="ghost" size="icon" aria-label={`Untie ${identity.provider}`}>
+                                        <Trash2Icon />
+                                    </Button>
+                                }
+                                title={`Untie ${identity.provider}?`}
+                                description="It will no longer sign you in until you sign in with it again."
+                                confirm="Untie"
+                                destructive
+                                href={route('panel.profile.identities.destroy', identity.id)}
+                            />
+                        </li>
+                    ))}
+                </ul>
             </CardContent>
         </Card>
     );

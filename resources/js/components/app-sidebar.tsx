@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import {
     BookOpenIcon,
     ChevronsUpDownIcon,
+    FingerprintIcon,
     FolderIcon,
     LayersIcon,
     LayoutDashboardIcon,
@@ -10,6 +11,7 @@ import {
     MoonIcon,
     PlusIcon,
     RefreshCwIcon,
+    ScrollTextIcon,
     SearchIcon,
     SunIcon,
     UserIcon,
@@ -106,6 +108,12 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
                             </NavItem>
                             <NavItem href={route('panel.users.index')} icon={<UsersIcon />} active={is('/users')}>
                                 Users
+                            </NavItem>
+                            <NavItem href={route('panel.sso.providers.index')} icon={<FingerprintIcon />} active={is('/settings/sso')}>
+                                Single sign-on
+                            </NavItem>
+                            <NavItem href={route('panel.audit.index')} icon={<ScrollTextIcon />} active={is('/audit-log')}>
+                                Audit log
                             </NavItem>
                             <NavItem
                                 href={route('panel.updates.index')}

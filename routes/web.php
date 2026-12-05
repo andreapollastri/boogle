@@ -1,15 +1,21 @@
 <?php
 
+use App\Http\Controllers\Auth\ConfirmPasswordController;
+use App\Http\Controllers\Auth\EmailCodeController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasskeyChallengeController;
 use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Panel\AuditLogController;
 use App\Http\Controllers\Panel\DashboardController;
 use App\Http\Controllers\Panel\ExceptionController;
 use App\Http\Controllers\Panel\GroupController;
 use App\Http\Controllers\Panel\ProfileController;
 use App\Http\Controllers\Panel\ProjectController;
 use App\Http\Controllers\Panel\SearchController;
+use App\Http\Controllers\Panel\SsoProviderController;
 use App\Http\Controllers\Panel\UpdateController;
 use App\Http\Controllers\Panel\UserController;
 use Illuminate\Support\Facades\Route;
@@ -28,11 +34,42 @@ Route::middleware('guest')->group(function () {
     Route::post('reset-password', [PasswordController::class, 'reset'])->middleware('throttle:6,1')->name('password.update');
     Route::get('two-factor-challenge', [TwoFactorChallengeController::class, 'create'])->name('two-factor.challenge');
     Route::post('two-factor-challenge', [TwoFactorChallengeController::class, 'store'])->name('two-factor.store');
+
+    // The second step with a passkey or a security key of the same account.
+    Route::middleware('throttle:two-factor')->group(function (): void {
+        Route::get('two-factor-challenge/passkey/options', [PasskeyChallengeController::class, 'options'])->name('two-factor.passkey.options');
+        Route::post('two-factor-challenge/passkey', [PasskeyChallengeController::class, 'store'])->name('two-factor.passkey');
+    });
+
+    // The second step with a code by email.
+    Route::middleware('throttle:20,1')->group(function (): void {
+        Route::get('email-code', [EmailCodeController::class, 'show'])->name('email-code.show');
+        Route::post('email-code', [EmailCodeController::class, 'store'])->name('email-code.store');
+        Route::post('email-code/resend', [EmailCodeController::class, 'resend'])->name('email-code.resend');
+    });
 });
+
+// Single sign-on through an OpenID Connect provider (also used by someone signed in, to confirm it is still them).
+Route::middleware('throttle:30,1')->group(function (): void {
+    Route::get('auth/sso/{provider}', [SsoController::class, 'redirect'])->name('sso.redirect');
+    Route::get('auth/sso/{provider}/callback', [SsoController::class, 'callback'])->name('sso.callback');
+});
+
+// Where password managers find how to add and manage the passkeys of Boogle.
+Route::get('.well-known/passkey-endpoints', fn () => response()->json([
+    'enroll' => route('panel.profile'),
+    'manage' => route('panel.profile'),
+]))->name('well-known.passkeys');
 
 Route::post('logout', [LoginController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
+
+// "Confirm it is you" before a sensitive change.
+Route::middleware(['auth', 'twofactor'])->group(function (): void {
+    Route::get('confirm-password', [ConfirmPasswordController::class, 'show'])->name('password.confirm');
+    Route::post('confirm-password', [ConfirmPasswordController::class, 'store'])->middleware('throttle:6,1')->name('password.confirm.store');
+});
 
 // Panel (authenticated)
 Route::middleware(['auth', 'twofactor'])->name('panel.')->group(function () {
@@ -65,6 +102,20 @@ Route::middleware(['auth', 'twofactor'])->name('panel.')->group(function () {
         Route::delete('{user}', [UserController::class, 'destroy'])->name('destroy');
     });
 
+    Route::middleware('admin')->group(function (): void {
+        // Single sign-on: the OpenID Connect providers people can sign in with.
+        Route::get('settings/sso', [SsoProviderController::class, 'index'])->middleware('password.confirm')->name('sso.providers.index');
+        Route::put('settings/sso/only', [SsoProviderController::class, 'only'])->middleware('password.confirm')->name('sso.providers.only');
+        Route::post('settings/sso', [SsoProviderController::class, 'store'])->middleware('password.confirm')->name('sso.providers.store');
+        Route::post('settings/sso/{slug}/test', [SsoProviderController::class, 'test'])->middleware('throttle:12,1')->name('sso.providers.test');
+        Route::put('settings/sso/{provider}', [SsoProviderController::class, 'update'])->middleware('password.confirm')->name('sso.providers.update');
+        Route::delete('settings/sso/{provider}', [SsoProviderController::class, 'destroy'])->middleware('password.confirm')->name('sso.providers.destroy');
+
+        // Who signed in, who tried, and who changed what.
+        Route::get('audit-log', [AuditLogController::class, 'index'])->name('audit.index');
+        Route::get('audit-log/export', [AuditLogController::class, 'export'])->middleware('throttle:12,1')->name('audit.export');
+    });
+
     Route::middleware('admin')->prefix('updates')->name('updates.')->group(function () {
         Route::get('/', [UpdateController::class, 'index'])->name('index');
         Route::get('status', [UpdateController::class, 'status'])->name('status');
@@ -84,6 +135,11 @@ Route::middleware(['auth', 'twofactor'])->name('panel.')->group(function () {
         Route::post('two-factor/recovery-codes', [ProfileController::class, 'regenerateRecoveryCodes'])->middleware('throttle:6,1')->name('.two-factor.recovery-codes');
         Route::delete('two-factor/setup', [ProfileController::class, 'cancelTwoFactorSetup'])->name('.two-factor.cancel');
         Route::delete('two-factor', [ProfileController::class, 'disableTwoFactor'])->middleware('throttle:6,1')->name('.two-factor.disable');
+        // Codes by email as a second factor: a code proves the mailbox before they are switched on.
+        Route::post('email-codes', [ProfileController::class, 'sendEmailCode'])->middleware('throttle:6,1')->name('.email-codes.send');
+        Route::put('email-codes', [ProfileController::class, 'enableEmailCodes'])->middleware('throttle:12,1')->name('.email-codes.enable');
+        Route::delete('email-codes', [ProfileController::class, 'disableEmailCodes'])->middleware('throttle:6,1')->name('.email-codes.disable');
+        Route::delete('sign-ins/{identity}', [ProfileController::class, 'destroyIdentity'])->name('.identities.destroy');
         Route::post('api-tokens', [ProfileController::class, 'createApiToken'])->name('.api-tokens.store');
         Route::delete('api-tokens/{tokenId}', [ProfileController::class, 'revokeApiToken'])->name('.api-tokens.destroy');
     });
