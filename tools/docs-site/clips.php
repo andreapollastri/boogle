@@ -20,7 +20,7 @@ return [
             ['img' => 'dashboard', 'cam' => [1.7, .84, .5], 'cur' => [.84, .376], 'cap' => 'Needs attention: the projects offline or with unresolved exceptions, the worst first.', 'ms' => 2800],
             ['img' => 'exceptions', 'cam' => [1, .5, 0], 'cur' => [.29, .275], 'click' => true, 'cap' => 'Storefront’s exceptions, by status: Open is what nobody has looked at yet.', 'ms' => 2600],
             ['img' => 'exceptions', 'cam' => [1.7, .7, .45], 'cur' => [.871, .436], 'cap' => '×14: the same error, seen fourteen times. A click lists every occurrence.', 'ms' => 2800],
-            ['img' => 'exceptions', 'cam' => [1.4, .5, .45], 'cur' => [.45, .44], 'click' => true, 'cap' => 'Open the newest one.', 'ms' => 2000],
+            ['img' => 'exceptions', 'cam' => [1.4, .5, .45], 'cur' => [.33, .435], 'click' => true, 'cap' => 'Open the newest one.', 'ms' => 2000],
             ['img' => 'exception', 'cam' => [1, .5, 0], 'cur' => [.45, .4], 'cap' => 'The class, the message, the line that threw, how often and since when.', 'ms' => 3000],
             ['img' => 'exception', 'cam' => [1.6, .38, .8], 'cur' => [.4, .79], 'cap' => 'The stack trace: your code stands out, vendor frames fold away.', 'ms' => 2800],
             ['img' => 'exception-request', 'cam' => [1.3, .4, .5], 'cur' => [.35, .4], 'cap' => 'The request, the browser and the payload, as the client sent them.', 'ms' => 2800],
@@ -41,7 +41,7 @@ return [
         'title' => 'Clean up in bulk',
         'sub' => 'Many at once, or one row per error',
         'shots' => [
-            ['img' => 'exceptions-bulk', 'cam' => [1, .5, 0], 'cur' => [.214, .53], 'click' => true, 'cap' => 'Tick the rows: a bar appears with what you can do to all of them.', 'ms' => 2800],
+            ['img' => 'exceptions-bulk', 'cam' => [1, .5, 0], 'cur' => [.217, .566], 'click' => true, 'cap' => 'Tick the rows: a bar appears with what you can do to all of them.', 'ms' => 2800],
             ['img' => 'exceptions-bulk', 'cam' => [1.8, .76, .4], 'cur' => [.846, .393], 'click' => true, 'cap' => 'Read, Fixed, Done, reopen or delete, with one entry in each history.', 'ms' => 2800],
             ['img' => 'exceptions-grouped', 'cam' => [1, .5, 0], 'cur' => [.93, .33], 'cap' => 'Latest per error: one row for each distinct error, the newest occurrence.', 'ms' => 3000],
         ],
