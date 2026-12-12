@@ -2,8 +2,8 @@
   "what-is-boogle": {
     "title": "What is Boogle?",
     "kind": "explainer",
-    "summary": "Errors and uptime of your Laravel apps, on a server you own: issue codes, fast triage, a check every minute.",
-    "transcript": "Meet Boogle: the errors and the uptime of your Laravel apps, on your own server. You shipped it, then production breaks and your users notice first. With the boogle-client package, every exception of your app reaches your Boogle with an issue code, such as #SHOP54, and repeats are counted, not duplicated. Triage it from the keyboard: Open, Read, Fixed, Done, with a note, then J, K and U to move to the next one, and ⌘K to jump to any project, page or code. Every minute Boogle checks that each site answers; when one is down it opens an #OUT issue and emails the team, and closes it with how long it lasted. Copy an exception as Markdown for an issue or as a prompt for your AI agent, with passkeys, single sign-on, roles, an audit log and a REST API around it. Your errors, on your server.",
+    "summary": "A broken checkout on a Friday evening, and how Boogle tells you first, shows the line that threw and closes the outage by itself.",
+    "transcript": "Meet Boogle: it tells you what broke in your Laravel apps before your users do. Friday, 18:04, you deployed and went home; checkout starts failing with a 500, and a customer gives up. Nobody has told you yet. Seconds later Boogle has the exception, gives it an issue code, #SHOP54, and counts the repeats instead of sending fourteen alerts. It opens on your code first, the line that threw, with the request and the user it hit, while vendor frames fold away. Mark it fixed with a note and move to the next one with J, K and U, or copy it as a ready prompt for your AI agent. At 03:12 the billing service stops answering: Boogle checks every minute, confirms twice, opens #OUT3 and emails the team, then closes it when the service is back, with how long it lasted. Self-hosted, open source, and no bill per event. Your errors, on your server.",
     "poster": 3.6,
     "music": {
       "style": "bright",
@@ -12,14 +12,15 @@
     "pages": [
       "/docs/"
     ],
-    "seconds": 52.6
+    "seconds": 57.6,
+    "thumb": 24.5
   },
   "demo-panel": {
     "title": "From an exception to the fix",
     "kind": "demo",
     "label": "Demo · Web panel",
-    "summary": "The real panel: triage an exception, resolve it with a note, jump with ⌘K and watch the uptime of a project.",
-    "transcript": "The dashboard and what needs attention; the exceptions of a project by status, with how many times each one was seen; the exception with its stack trace and request; marked Fixed with a note, then on to the next one; copied as Markdown or as a prompt, or shared with a read-only link; the command palette and the search across every project; and the uptime of a project, with the outage that opened an #OUT issue and closed by itself.",
+    "summary": "The real panel in about a minute: triage an exception, fix it with a note, jump with ⌘K, and follow an outage.",
+    "transcript": "The dashboard and what needs attention; the exceptions of a project by status, with an error seen fourteen times; the exception with the line that threw and its stack trace; marked Fixed with a note, then on to the next one from the keyboard; copied as Markdown or as a prompt for an AI agent, or shared with a read-only link that never shows the affected user; the command palette with an issue code; the uptime of the last thirty days, an #OUT issue when an app stops answering, and the page of the outage.",
     "poster": 3.0,
     "music": {
       "style": "calm",
@@ -28,7 +29,8 @@
     "pages": [
       "/docs/exceptions/"
     ],
-    "seconds": 83.4
+    "seconds": 71.7,
+    "thumb": 12
   },
   "connect-app": {
     "title": "Connect an app",
@@ -41,39 +43,26 @@
       "seed": 19
     },
     "pages": [
-      "/docs/client/",
-      "/docs/quickstart/"
+      "/docs/client/"
     ],
-    "seconds": 36.0
+    "seconds": 36.0,
+    "thumb": 18.5
   },
   "your-data": {
-    "title": "Your data stays yours",
+    "title": "What’s inside a stack trace?",
     "kind": "explainer",
-    "summary": "Self-hosted, GDPR-minded and secure by default: stack traces and users never leave your server.",
-    "transcript": "Your data stays yours. Exceptions carry stack traces, requests and the users they hit: with Boogle they stay on a server you own, with no tracker, no processor and no subscription in between. For the GDPR, the audit log is deleted when it is due, IP addresses can be shortened, a shared link never shows the affected user, and nothing is sent to a third party. Security comes by default: passkeys and two factors, single sign-on, rate-limited ingestion, one token per project, updates with a backup and a rollback, and an audit log. And it is open source under the MIT licence: read every line, host it where your rules say.",
+    "summary": "Users, addresses, tokens: the personal data an exception carries, and why Boogle keeps it on your server.",
+    "transcript": "What is inside a stack trace? More personal data than you think: the user it hit, the IP address, the payload with an address, an authorization header, the session. A hosted tracker ships all of it to someone else's servers: another processor to declare, another country with other terms, and a bill per event. Boogle keeps it on your server, in your database, and a shared link never shows the affected user. Headers and session can be kept out of every page, export and link; IP addresses can be shortened in the audit log; history is kept for the months you choose and then deleted; every change is on the audit log. With passkeys, single sign-on and a token per project. Less data, for less time, seen by fewer people: GDPR by design.",
     "poster": 3.3,
     "music": {
       "style": "steady",
       "seed": 29
     },
     "pages": [
-      "/docs/security/"
+      "/docs/security/",
+      "/docs/sharing/"
     ],
-    "seconds": 45.0
-  },
-  "access": {
-    "title": "One account, every door",
-    "kind": "explainer",
-    "summary": "A second factor for everyone, single sign-on with your organisation’s account, roles and an audit log.",
-    "transcript": "Sign-in and security in Boogle. A password, then a second factor of each person's choice: an authenticator app, a passkey or a code by email. Single sign-on with the account of your organisation through Checkin, Entra ID, Google, Okta, Keycloak or any OpenID Connect provider, with PKCE and verified ID tokens, roles from the provider and accounts created at the first sign-in. Administrators, members and project owners, and an audit log of who did what, from where and when, kept as long as the GDPR asks and then deleted.",
-    "poster": 3.3,
-    "music": {
-      "style": "airy",
-      "seed": 37
-    },
-    "pages": [
-      "/docs/single-sign-on/"
-    ],
-    "seconds": 36.2
+    "seconds": 44.8,
+    "thumb": 9
   }
 }
