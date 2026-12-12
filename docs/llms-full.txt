@@ -80,6 +80,8 @@ URL: https://boogle.web.ap.it/docs/client/
 
 Report the exceptions of a Laravel 9 to 13 application to Boogle with andreapollastri/boogle-client: install, configure, register the reporter, test.
 
+Connect an app Install the client, paste three lines of .env, send a test: the first exception arrives within seconds.
+
 The Installation tab of a project, and the first exception arriving.
 
 1. Install the client
@@ -238,7 +240,9 @@ URL: https://boogle.web.ap.it/docs/
 
 The Boogle documentation: install it, connect your Laravel apps, triage exceptions, watch uptime, and run it in production with self-updates.
 
-QuickstartClone, one setup command, the scheduler and a queue worker: Boogle running in a few minutes.
+What is Boogle? Errors and uptime of your Laravel apps, on a server you own: issue codes, fast triage, a check every minute.
+
+ QuickstartClone, one setup command, the scheduler and a queue worker: Boogle running in a few minutes.
  Client appsInstall boogle-client in a Laravel app, add three lines of .env, and its exceptions arrive.
  TriageIssue codes, statuses, the list and its filters, the detail page, J and K, bulk actions.
  UptimeA request a minute, outages as #OUT issues, recovery, thirty days of history.
@@ -277,6 +281,8 @@ What’s new in 2.0A new panel, recovery codes, owners, concurrent checks.
 URL: https://boogle.web.ap.it/docs/exceptions/
 
 How Boogle stores, groups and shows exceptions, the four statuses, the list and its filters, the detail page, keyboard triage with J, K and U, and bulk actions.
+
+From an exception to the fix The real panel: triage an exception, resolve it with a note, jump with ⌘K and watch the uptime of a project.
 
 Four statuses
 
@@ -364,6 +370,17 @@ PostgreSQL
 SQLite
 Cipi
 Deployer
+
+WatchBoogle, in a minute
+Hand-drawn explainers and demos of the real panel. Sound on.
+
+What is Boogle? Errors and uptime of your Laravel apps, on a server you own: issue codes, fast triage, a check every minute.
+
+From an exception to the fix The real panel: triage an exception, resolve it with a note, jump with ⌘K and watch the uptime of a project.
+
+Connect an app Install the client, paste three lines of .env, send a test: the first exception arrives within seconds.
+
+Your data stays yours Self-hosted, GDPR-minded and secure by default: stack traces and users never leave your server.
 
  Why
  An error tracker you own,
@@ -454,6 +471,72 @@ for the apps you already run.
  Self-updatesNightly, with backup and rollback
  Keyboard⌘K, /, J, K, U
  Retention24 months of history, configurable
+
+Security · GDPR · ownershipStack traces carry personal data.
+Keep them at home.
+Exceptions hold requests, sessions and the users they hit. Hosted trackers keep all of it on their servers, under their terms. Boogle keeps it in your database, on your server, under your rules.
+
+ You own the data
+Exceptions, requests, affected users and uptime history live in your database. No tracker, no processor in between, no per-event bill.
+ Self-hosted, MIT licence
+ Nothing sent to a third party
+ Your mailer for every email
+
+ GDPR by design
+Less personal data, kept for less time, shown to fewer people — and every change on the record.
+ An audit log deleted when it is due
+ IP addresses can be shortened
+ Shared links never show the affected user
+ Request headers and session can be hidden
+
+ Secure by default
+Every door closed until you open it, and every update reversible.
+ Passkeys, authenticator app or email codes
+ Single sign-on with any OpenID Connect provider
+ One token per project, rate-limited ingestion
+ Updates with a database backup and a rollback
+
+Your data stays yours Self-hosted, GDPR-minded and secure by default: stack traces and users never leave your server.
+
+Built forOne error tracker,
+four ways to use it
+From a single app to a hosting platform: Boogle has no seats, no event quota and no plan to outgrow.
+
+ ForDevelopers
+See the error before your users tell you, and hand it on in one click.
+ Issue codes, counted repeats
+ J / K / U and ⌘K triage
+ Markdown for the issue, a prompt for your AI agent
+
+ ForAgencies
+Every client app in one Boogle, grouped by client, with its own owners and its own email list.
+ Groups with their own issue prefix
+ Project owners for each client
+ Read-only links to show a client what broke
+
+ ForHosting providers
+Offer error tracking and uptime to your customers, on your own infrastructure, without paying per event.
+ As many projects as you like
+ Admin API to create projects and tokens
+ Single sign-on with your customer accounts
+
+ ForSysadmins & IT
+Know a site is down within a minute, and keep the service itself boring to run.
+ Uptime every minute, confirmed twice
+ #OUT issues and emails, closed by themselves
+ Audit log, SSO, nightly self-updates
+
+Works withPart of a family of tools
+you host yourself
+Boogle has a connector in the panels you already use to run Laravel.
+
+ Cipi
+The Cipi panel connects to your Boogle: projects with the .env of the client, uptime on or off, exceptions to read, fix and close — beside the server that runs the app.
+The Cipi connector Studio
+Attach a Boogle project to a Studio project: its exceptions become a card of the project, with only the actions each role is given.
+The Studio connector Larapilot
+Larapilot reads the production errors of Boogle before a release, and decides them with you at the ship gate.
+Larapilot and Boogle
 
  Quickstart
  Five steps, a few minutes
@@ -670,6 +753,8 @@ URL: https://boogle.web.ap.it/docs/quickstart/
 
 Install Boogle on a server with PHP 8.4, Composer and Node: one setup command, the first login, the scheduler, a queue worker, and the first connected app.
 
+Connect an app Install the client, paste three lines of .env, send a test: the first exception arrives within seconds.
+
 Click the terminal to skip to the end of a step.
 
 boogle — clone
@@ -783,6 +868,8 @@ URL: https://boogle.web.ap.it/docs/security/
 
 Users and roles, project owners, second factors (authenticator app, passkeys, codes by email), throttling and rate limits, security headers, and how Boogle keeps sensitive request data out of sight.
 
+Your data stays yours Self-hosted, GDPR-minded and secure by default: stack traces and users never leave your server.
+
 Users and roles
 
 Administrators create users from Users, with a strong password filled in for them to send. There is no public sign-up.
@@ -877,6 +964,8 @@ Unshare turns the link off; sharing again makes a new address.
 URL: https://boogle.web.ap.it/docs/single-sign-on/
 
 Sign in to Boogle with Checkin, Microsoft Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID, Zitadel or any OpenID Connect provider: who gets in, with which role, and the second factor.
+
+One account, every door A second factor for everyone, single sign-on with your organisation’s account, roles and an audit log.
 
 Add a provider
 
