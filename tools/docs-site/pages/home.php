@@ -48,6 +48,7 @@ return [
   </div>
 </section>
 
+
 <section class="section section-alt">
   <div class="wrap">
     <div class="section-head reveal">
@@ -74,6 +75,8 @@ return [
     </div>
   </div>
 </section>
+
+<?= mk_videos(['Watch', 'Boogle, <span class="mark">in a minute</span>', 'A hand-drawn explainer, then the real panel at work. Pick one, sound on.'], ['what-is-boogle', 'demo-panel', 'connect-app']) ?>
 
 <section class="section">
   <div class="wrap">
@@ -184,6 +187,25 @@ return [
     </div>
   </div>
 </section>
+
+<?= mk_trust(['Security · GDPR · ownership', 'Stack traces carry personal data.<br>Keep them at home.', 'Exceptions hold requests, sessions and the users they hit. Hosted trackers keep all of it on their servers, under their terms. Boogle keeps it in your database, on your server, under your rules.'], [
+    ['server', 'You own the data', 'Exceptions, requests, affected users and uptime history live in your database. No tracker, no processor in between, no per-event bill.', ['Self-hosted, MIT licence', 'Nothing sent to a third party', 'Your mailer for every email']],
+    ['scale', 'GDPR by design', 'Less personal data, kept for less time, shown to fewer people — and every change on the record.', ['An audit log deleted when it is due', 'IP addresses can be shortened', 'Shared links never show the affected user', 'Request headers and session can be hidden']],
+    ['shield', 'Secure by default', 'Every door closed until you open it, and every update reversible.', ['Passkeys, authenticator app or email codes', 'Single sign-on with any OpenID Connect provider', 'One token per project, rate-limited ingestion', 'Updates with a database backup and a rollback']],
+], 'your-data') ?>
+
+<?= mk_audiences(['Built for', 'One error tracker,<br>four ways to use it', 'From a single app to a hosting platform: Boogle has no seats, no event quota and no plan to outgrow.'], [
+    ['code', 'Developers', 'See the error before your users tell you, and hand it on in one click.', ['Issue codes, counted repeats', 'J / K / U and ⌘K triage', 'Markdown for the issue, a prompt for your AI agent']],
+    ['building', 'Agencies', 'Every client app in one Boogle, grouped by client, with its own owners and its own email list.', ['Groups with their own issue prefix', 'Project owners for each client', 'Read-only links to show a client what broke']],
+    ['cloud', 'Hosting providers', 'Offer error tracking and uptime to your customers, on your own infrastructure, without paying per event.', ['As many projects as you like', 'Admin API to create projects and tokens', 'Single sign-on with your customer accounts']],
+    ['server', 'Sysadmins & IT', 'Know a site is down within a minute, and keep the service itself boring to run.', ['Uptime every minute, confirmed twice', '#OUT issues and emails, closed by themselves', 'Audit log, SSO, nightly self-updates']],
+]) ?>
+
+<?= mk_family(['Works with', 'Part of a family of tools<br>you host yourself', 'Boogle has a connector in the panels you already use to run Laravel.'], [
+    ['Cipi', 'https://cipi.sh/docs/gui-connectors#boogle', 'The Cipi panel connects to your Boogle: projects with the .env of the client, uptime on or off, exceptions to read, fix and close — beside the server that runs the app.', 'The Cipi connector'],
+    ['Studio', 'https://studio.web.ap.it/docs/boogle-hackly-johnny/#infra-boogle', 'Attach a Boogle project to a Studio project: its exceptions become a card of the project, with only the actions each role is given.', 'The Studio connector'],
+    ['Larapilot', 'https://larapilot.web.ap.it/docs/security/', 'Larapilot reads the production errors of Boogle before a release, and decides them with you at the ship gate.', 'Larapilot and Boogle'],
+]) ?>
 
 <section class="section section-alt" id="quickstart">
   <div class="wrap">

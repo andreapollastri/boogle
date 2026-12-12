@@ -389,6 +389,11 @@ for the apps you already run.
 
  A request a minute to every project. An outage is an issue like the others (#OUT3), emails the team, and closes itself when the app answers again.
 
+WatchBoogle, in a minute
+A hand-drawn explainer, then the real panel at work. Pick one, sound on.
+
+What is Boogle? A broken checkout on a Friday evening, and how Boogle tells you first, shows the line that threw and closes the outage by itself.
+
  01 — Triage
  From the list to the fix, without the mouse
 
@@ -454,6 +459,70 @@ for the apps you already run.
  Self-updatesNightly, with backup and rollback
  Keyboard⌘K, /, J, K, U
  Retention24 months of history, configurable
+
+Security · GDPR · ownershipStack traces carry personal data.
+Keep them at home.
+Exceptions hold requests, sessions and the users they hit. Hosted trackers keep all of it on their servers, under their terms. Boogle keeps it in your database, on your server, under your rules.
+
+ You own the data
+Exceptions, requests, affected users and uptime history live in your database. No tracker, no processor in between, no per-event bill.
+ Self-hosted, MIT licence
+ Nothing sent to a third party
+ Your mailer for every email
+
+ GDPR by design
+Less personal data, kept for less time, shown to fewer people — and every change on the record.
+ An audit log deleted when it is due
+ IP addresses can be shortened
+ Shared links never show the affected user
+ Request headers and session can be hidden
+
+ Secure by default
+Every door closed until you open it, and every update reversible.
+ Passkeys, authenticator app or email codes
+ Single sign-on with any OpenID Connect provider
+ One token per project, rate-limited ingestion
+ Updates with a database backup and a rollback
+
+Built forOne error tracker,
+four ways to use it
+From a single app to a hosting platform: Boogle has no seats, no event quota and no plan to outgrow.
+
+ ForDevelopers
+See the error before your users tell you, and hand it on in one click.
+ Issue codes, counted repeats
+ J / K / U and ⌘K triage
+ Markdown for the issue, a prompt for your AI agent
+
+ ForAgencies
+Every client app in one Boogle, grouped by client, with its own owners and its own email list.
+ Groups with their own issue prefix
+ Project owners for each client
+ Read-only links to show a client what broke
+
+ ForHosting providers
+Offer error tracking and uptime to your customers, on your own infrastructure, without paying per event.
+ As many projects as you like
+ Admin API to create projects and tokens
+ Single sign-on with your customer accounts
+
+ ForSysadmins & IT
+Know a site is down within a minute, and keep the service itself boring to run.
+ Uptime every minute, confirmed twice
+ #OUT issues and emails, closed by themselves
+ Audit log, SSO, nightly self-updates
+
+Works withPart of a family of tools
+you host yourself
+Boogle has a connector in the panels you already use to run Laravel.
+
+ Cipi
+The Cipi panel connects to your Boogle: projects with the .env of the client, uptime on or off, exceptions to read, fix and close — beside the server that runs the app.
+The Cipi connector Studio
+Attach a Boogle project to a Studio project: its exceptions become a card of the project, with only the actions each role is given.
+The Studio connector Larapilot
+Larapilot reads the production errors of Boogle before a release, and decides them with you at the ship gate.
+Larapilot and Boogle
 
  Quickstart
  Five steps, a few minutes

@@ -1,0 +1,68 @@
+{
+  "what-is-boogle": {
+    "title": "What is Boogle?",
+    "kind": "explainer",
+    "summary": "A broken checkout on a Friday evening, and how Boogle tells you first, shows the line that threw and closes the outage by itself.",
+    "transcript": "Meet Boogle: it tells you what broke in your Laravel apps before your users do. Friday, 18:04, you deployed and went home; checkout starts failing with a 500, and a customer gives up. Nobody has told you yet. Seconds later Boogle has the exception, gives it an issue code, #SHOP54, and counts the repeats instead of sending fourteen alerts. It opens on your code first, the line that threw, with the request and the user it hit, while vendor frames fold away. Mark it fixed with a note and move to the next one with J, K and U, or copy it as a ready prompt for your AI agent. At 03:12 the billing service stops answering: Boogle checks every minute, confirms twice, opens #OUT3 and emails the team, then closes it when the service is back, with how long it lasted. Self-hosted, open source, and no bill per event. Your errors, on your server.",
+    "poster": 3.6,
+    "music": {
+      "style": "bright",
+      "seed": 11
+    },
+    "pages": [
+      "/docs/"
+    ],
+    "seconds": 57.6,
+    "thumb": 24.5
+  },
+  "demo-panel": {
+    "title": "From an exception to the fix",
+    "kind": "demo",
+    "label": "Demo · Web panel",
+    "summary": "The real panel in about a minute: triage an exception, fix it with a note, jump with ⌘K, and follow an outage.",
+    "transcript": "The dashboard and what needs attention; the exceptions of a project by status, with an error seen fourteen times; the exception with the line that threw and its stack trace; marked Fixed with a note, then on to the next one from the keyboard; copied as Markdown or as a prompt for an AI agent, or shared with a read-only link that never shows the affected user; the command palette with an issue code; the uptime of the last thirty days, an #OUT issue when an app stops answering, and the page of the outage.",
+    "poster": 3.0,
+    "music": {
+      "style": "calm",
+      "seed": 7
+    },
+    "pages": [
+      "/docs/exceptions/"
+    ],
+    "seconds": 71.7,
+    "thumb": 12
+  },
+  "connect-app": {
+    "title": "Connect an app",
+    "kind": "explainer",
+    "summary": "Install the client, paste three lines of .env, send a test: the first exception arrives within seconds.",
+    "transcript": "Connect a Laravel app to Boogle in two minutes. Step one: in the app, composer require andreapollastri/boogle-client and php artisan boogle:install. Step two: three lines of .env from the project's Installation tab, BOOGLE_KEY, BOOGLE_PROJECT_KEY and BOOGLE_SERVER, and one line in bootstrap/app.php that hands every exception to Boogle. Step three: php artisan boogle:test, and the Installation tab sees the first exception arrive.",
+    "poster": 3.3,
+    "music": {
+      "style": "steady",
+      "seed": 19
+    },
+    "pages": [
+      "/docs/client/"
+    ],
+    "seconds": 36.0,
+    "thumb": 18.5
+  },
+  "your-data": {
+    "title": "What’s inside a stack trace?",
+    "kind": "explainer",
+    "summary": "Users, addresses, tokens: the personal data an exception carries, and why Boogle keeps it on your server.",
+    "transcript": "What is inside a stack trace? More personal data than you think: the user it hit, the IP address, the payload with an address, an authorization header, the session. A hosted tracker ships all of it to someone else's servers: another processor to declare, another country with other terms, and a bill per event. Boogle keeps it on your server, in your database, and a shared link never shows the affected user. Headers and session can be kept out of every page, export and link; IP addresses can be shortened in the audit log; history is kept for the months you choose and then deleted; every change is on the audit log. With passkeys, single sign-on and a token per project. Less data, for less time, seen by fewer people: GDPR by design.",
+    "poster": 3.3,
+    "music": {
+      "style": "steady",
+      "seed": 29
+    },
+    "pages": [
+      "/docs/security/",
+      "/docs/sharing/"
+    ],
+    "seconds": 44.8,
+    "thumb": 9
+  }
+}
