@@ -16,12 +16,14 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from '@/components/ui/input-otp';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useAppearance, type Appearance } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
+import type { ApiToken } from '@/types';
 
 interface Props {
     profile: { name: string; email: string; is_admin: boolean };
@@ -31,7 +33,9 @@ interface Props {
     passkeys: { id: number; name: string; created_at: string | null; last_used_at: string | null }[];
     identities: { id: number; provider: string; email: string | null; last_login_at: string | null }[];
     confirmed: boolean;
-    tokens: { id: number; name: string; created_at: string; last_used_at: string | null }[];
+    tokens: ApiToken[];
+    projects: { id: string; title: string }[];
+    mcp: { enabled: boolean; endpoint: string };
     plainToken: string | null;
     recoveryCodes: string[] | null;
 }
@@ -104,7 +108,9 @@ export default function Profile(props: Props) {
                         </>
                     )}
                     {section === 'notifications' && <NotificationsSection notifications={props.notifications} />}
-                    {section === 'tokens' && <TokensSection tokens={props.tokens} plainToken={props.plainToken} isAdmin={props.profile.is_admin} />}
+                    {section === 'tokens' && (
+                        <TokensSection tokens={props.tokens} projects={props.projects} mcp={props.mcp} plainToken={props.plainToken} isAdmin={props.profile.is_admin} />
+                    )}
                     {section === 'appearance' && <AppearanceSection />}
                 </div>
             </div>
@@ -434,8 +440,26 @@ function NotificationsSection({ notifications }: { notifications: Props['notific
     );
 }
 
-function TokensSection({ tokens, plainToken, isAdmin }: { tokens: Props['tokens']; plainToken: string | null; isAdmin: boolean }) {
-    const form = useForm({ token_name: '' });
+const ACCESS: Record<ApiToken['access'], string> = {
+    full: 'Everything',
+    mcp: 'MCP',
+    project: 'MCP · one project',
+};
+
+function TokensSection({
+    tokens,
+    projects,
+    mcp,
+    plainToken,
+    isAdmin,
+}: {
+    tokens: Props['tokens'];
+    projects: Props['projects'];
+    mcp: Props['mcp'];
+    plainToken: string | null;
+    isAdmin: boolean;
+}) {
+    const form = useForm<{ token_name: string; access: ApiToken['access']; project_id: string }>({ token_name: '', access: 'full', project_id: '' });
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -447,8 +471,14 @@ function TokensSection({ tokens, plainToken, isAdmin }: { tokens: Props['tokens'
             <CardHeader>
                 <CardTitle className="text-sm">API tokens</CardTitle>
                 <CardDescription className="text-xs">
-                    Bearer tokens for the admin API (<span className="font-mono">/api/admin</span>).
-                    {!isAdmin && ' The admin API answers administrators only.'}
+                    Bearer tokens for the admin API (<span className="font-mono">/api/admin</span>)
+                    {mcp.enabled && (
+                        <>
+                            {' '}
+                            and for AI clients, through the MCP server (<span className="font-mono">{new URL(mcp.endpoint).pathname}</span>)
+                        </>
+                    )}
+                    .{!isAdmin && ' The admin API answers administrators only.'} A token never reaches more than you do.
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
@@ -462,14 +492,52 @@ function TokensSection({ tokens, plainToken, isAdmin }: { tokens: Props['tokens'
                         </AlertDescription>
                     </Alert>
                 )}
-                <form onSubmit={submit} className="flex items-start gap-2">
-                    <div className="flex-1">
-                        <Input value={form.data.token_name} onChange={(e) => form.setData('token_name', e.target.value)} placeholder="Token name, e.g. CI pipeline" aria-label="Token name" />
-                        <InputError message={form.errors.token_name} className="mt-1.5" />
+                <form onSubmit={submit} className="space-y-2">
+                    <div className="flex items-start gap-2">
+                        <div className="flex-1">
+                            <Input value={form.data.token_name} onChange={(e) => form.setData('token_name', e.target.value)} placeholder="Token name, e.g. CI pipeline" aria-label="Token name" />
+                            <InputError message={form.errors.token_name} className="mt-1.5" />
+                        </div>
+                        <SaveButton processing={form.processing} disabled={!form.data.token_name.trim() || (form.data.access === 'project' && !form.data.project_id)}>
+                            Create token
+                        </SaveButton>
                     </div>
-                    <SaveButton processing={form.processing} disabled={!form.data.token_name.trim()}>
-                        Create token
-                    </SaveButton>
+                    {mcp.enabled && (
+                        <div className="grid gap-2 sm:grid-cols-2">
+                            <div>
+                                <Select value={form.data.access} onValueChange={(value) => form.setData('access', value as ApiToken['access'])}>
+                                    <SelectTrigger className="w-full" aria-label="What the token opens">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="full">Everything: admin API and MCP</SelectItem>
+                                        <SelectItem value="mcp">MCP only, every project I can open</SelectItem>
+                                        <SelectItem value="project" disabled={projects.length === 0}>
+                                            MCP only, one project
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <InputError message={form.errors.access} className="mt-1.5" />
+                            </div>
+                            {form.data.access === 'project' && (
+                                <div>
+                                    <Select value={form.data.project_id} onValueChange={(value) => form.setData('project_id', value)}>
+                                        <SelectTrigger className="w-full" aria-label="Project">
+                                            <SelectValue placeholder="Choose the project" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {projects.map((project) => (
+                                                <SelectItem key={project.id} value={project.id}>
+                                                    {project.title}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <InputError message={form.errors.project_id} className="mt-1.5" />
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </form>
                 {tokens.length === 0 ? (
                     <p className="text-sm text-muted-foreground">No tokens yet.</p>
@@ -479,7 +547,12 @@ function TokensSection({ tokens, plainToken, isAdmin }: { tokens: Props['tokens'
                             <li key={token.id} className="flex items-center gap-3 px-4 py-3">
                                 <KeyRoundIcon className="size-4 text-muted-foreground" />
                                 <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm font-medium">{token.name}</p>
+                                    <p className="flex items-center gap-2 text-sm font-medium">
+                                        <span className="truncate">{token.name}</span>
+                                        <Badge variant={token.access === 'full' ? 'secondary' : 'brand'}>
+                                            {token.access === 'project' && token.project ? `MCP · ${token.project}` : ACCESS[token.access]}
+                                        </Badge>
+                                    </p>
                                     <p className="text-xs text-muted-foreground">
                                         Created <TimeAgo value={token.created_at} /> · {token.last_used_at ? <>last used <TimeAgo value={token.last_used_at} /></> : 'never used'}
                                     </p>

@@ -51,6 +51,7 @@ const SOURCE: Record<HistoryEvent['source'], [string, string]> = {
     bulk: ['Bulk', 'bg-status-read/15 text-amber-800 dark:text-amber-200'],
     system: ['Automatic', 'bg-muted text-muted-foreground'],
     view: ['Viewed', 'bg-status-fixed/12 text-sky-800 dark:text-sky-200'],
+    mcp: ['MCP', 'bg-brand-soft text-brand-foreground'],
 };
 
 export default function ExceptionShow({ project, exception, history, occurrences, similar, list }: Props) {

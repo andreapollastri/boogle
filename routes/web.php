@@ -81,6 +81,8 @@ Route::middleware(['auth', 'twofactor'])->name('panel.')->group(function () {
         ->name('projects.installation');
     Route::post('projects/{project}/token', [ProjectController::class, 'regenerateToken'])
         ->name('projects.token');
+    Route::get('projects/{project}/mcp', [ProjectController::class, 'mcp'])
+        ->name('projects.mcp');
 
     Route::prefix('projects/{project}')->name('projects.')->group(function () {
         Route::get('exceptions', [ExceptionController::class, 'index'])->name('exceptions.index');

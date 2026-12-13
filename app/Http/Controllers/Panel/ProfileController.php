@@ -9,12 +9,14 @@ use App\Http\Controllers\Controller;
 use App\Models\SsoIdentity;
 use App\Models\SsoProvider;
 use App\Models\User;
+use App\Support\TokenAccess;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -58,12 +60,11 @@ class ProfileController extends Controller
             'identities' => $this->identities($user),
             // Adding or removing a passkey asks "is it you?" again after a while (`password.confirm`).
             'confirmed' => time() - (int) $request->session()->get('auth.password_confirmed_at', 0) < (int) config('auth.password_timeout', 10800),
-            'tokens' => $user->tokens()->latest()->get()->map(fn ($token) => [
-                'id' => $token->id,
-                'name' => $token->name,
-                'created_at' => $token->created_at?->toIso8601String(),
-                'last_used_at' => $token->last_used_at?->toIso8601String(),
-            ])->all(),
+            'tokens' => self::tokens($user),
+            // What a token can be limited to: the MCP server, or the MCP server of one project.
+            'projects' => $user->accessibleProjectsQuery()->orderBy('title')->orderBy('id')->get(['id', 'title'])
+                ->map(fn ($project): array => ['id' => $project->id, 'title' => $project->title])->all(),
+            'mcp' => ['enabled' => (bool) config('boogle.mcp.enabled', true), 'endpoint' => route('mcp')],
             // Shown once, right after they are made.
             'plainToken' => $request->session()->get('plain_token'),
             'recoveryCodes' => $request->session()->get('recovery_codes'),
@@ -247,16 +248,53 @@ class ProfileController extends Controller
 
     public function createApiToken(Request $request): RedirectResponse
     {
+        $user = $request->user();
+
         $data = $request->validate([
             'token_name' => ['required', 'string', 'max:255'],
-        ]);
+            'access' => ['nullable', Rule::in([TokenAccess::FULL, TokenAccess::MCP, TokenAccess::PROJECT])],
+            // Only a project its owner can open: a token never reaches further than the person.
+            'project_id' => ['nullable', 'required_if:access,'.TokenAccess::PROJECT, 'uuid', Rule::exists('projects', 'id')->where(
+                fn ($query) => $query->whereIn('id', $user->accessibleProjectsQuery()->select('projects.id'))
+            )],
+        ], [], ['project_id' => 'project']);
 
-        $token = $request->user()->createToken($data['token_name']);
-        Audit::action('api-tokens.created', $request->user(), ['token' => $data['token_name']]);
+        $access = $data['access'] ?? TokenAccess::FULL;
+        $projectId = $access === TokenAccess::PROJECT ? $data['project_id'] : null;
+
+        $token = $user->createToken($data['token_name'], TokenAccess::abilities($access, $projectId));
+        Audit::action('api-tokens.created', $user, array_filter(['token' => $data['token_name'], 'access' => $access, 'project_id' => $projectId]));
 
         return back()
             ->with('success', 'API token created: copy it now, it is shown only once.')
             ->with('plain_token', $token->plainTextToken);
+    }
+
+    /**
+     * The tokens of a person, each with what it opens.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function tokens(User $user, ?string $projectId = null): array
+    {
+        $tokens = $user->tokens()->latest()->get();
+        $described = $tokens->mapWithKeys(fn ($token): array => [$token->id => TokenAccess::describe($token->abilities)]);
+        $titles = $user->accessibleProjectsQuery()
+            ->whereIn('projects.id', $described->pluck('project_id')->filter()->unique())
+            ->pluck('title', 'id');
+
+        return $tokens
+            ->filter(fn ($token): bool => $projectId === null || $described[$token->id]['project_id'] === $projectId)
+            ->map(fn ($token): array => [
+                'id' => $token->id,
+                'name' => $token->name,
+                'access' => $described[$token->id]['access'],
+                'project' => $described[$token->id]['project_id'] ? ($titles[$described[$token->id]['project_id']] ?? null) : null,
+                'created_at' => $token->created_at?->toIso8601String(),
+                'last_used_at' => $token->last_used_at?->toIso8601String(),
+            ])
+            ->values()
+            ->all();
     }
 
     public function revokeApiToken(Request $request, int $tokenId): RedirectResponse

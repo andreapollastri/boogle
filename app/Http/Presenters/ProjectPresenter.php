@@ -30,6 +30,7 @@ final class ProjectPresenter
             'open' => $project->exceptions()->where('status', ExceptionRecord::STATUS_OPEN)->count(),
             'group' => $project->group ? ['id' => $project->group->id, 'title' => $project->group->title] : null,
             'can_manage' => $user->can('manage', $project),
+            'mcp' => (bool) config('boogle.mcp.enabled', true),
         ];
     }
 

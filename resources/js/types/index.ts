@@ -41,6 +41,18 @@ export interface ProjectHeader {
     open: number;
     group: GroupRef | null;
     can_manage: boolean;
+    /** The MCP server is on (BOOGLE_MCP_ENABLED). */
+    mcp: boolean;
+}
+
+/** A personal access token and what it opens: everything, the MCP server, or the MCP server of one project. */
+export interface ApiToken {
+    id: number;
+    name: string;
+    access: 'full' | 'mcp' | 'project';
+    project: string | null;
+    created_at: string;
+    last_used_at: string | null;
 }
 
 export interface ProjectCard {
@@ -172,7 +184,7 @@ export interface HistoryEvent {
     id: string;
     from: Status;
     to: Status;
-    source: 'panel' | 'api' | 'bulk' | 'system' | 'view';
+    source: 'panel' | 'api' | 'bulk' | 'system' | 'view' | 'mcp';
     comment: string | null;
     user: string | null;
     created_at: string;

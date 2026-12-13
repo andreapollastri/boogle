@@ -7,7 +7,7 @@ import { HealthBadge } from '@/components/status';
 import { cn } from '@/lib/utils';
 import type { ProjectHeader as Project } from '@/types';
 
-export type ProjectTab = 'overview' | 'exceptions' | 'installation' | 'settings';
+export type ProjectTab = 'overview' | 'exceptions' | 'mcp' | 'installation' | 'settings';
 
 export function projectCrumbs(project: Project, last?: string) {
     return [
@@ -22,6 +22,7 @@ export function ProjectHeader({ project, active, actions }: { project: Project; 
     const tabs: [ProjectTab, string, string, number | null][] = [
         ['overview', 'Overview', route('panel.projects.show', project.id), null],
         ['exceptions', 'Exceptions', route('panel.projects.exceptions.index', project.id), project.open || null],
+        ...(project.mcp ? ([['mcp', 'MCP', route('panel.projects.mcp', project.id), null]] as [ProjectTab, string, string, null][]) : []),
         ...(project.can_manage
             ? ([
                   ['installation', 'Installation', route('panel.projects.installation', project.id), null],
