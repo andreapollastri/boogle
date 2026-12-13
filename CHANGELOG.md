@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.2.0
+
+**MCP server** for AI clients: Claude Code, Cursor and VS Code can now read what broke in a project, fix it in the repository that watches it, and write into the history what they did, without ever leaving your server.
+
+### MCP server
+
+- Two endpoints: `/mcp/projects/{id}` for one project, to add straight into the repository of the application it watches, and `/mcp` for every project a token can open.
+- A token for a single project opens that project's server and nothing else; it never reaches a project its owner cannot open.
+- Tools: `list-projects`, `project-overview`, `uptime-report`, `list-issues`, `get-issue`, `issue-history`, `prepare-fix` (the brief to fix an exception, marking it Open as Read), `update-issue-status` (recorded as *MCP*, under the token owner's name).
+- What an AI client never sees: the affected user or the IP address, unless `BOOGLE_MCP_SHOW_USER`; cookies or credentials in a request's headers; or, with `BOOGLE_MCP_REQUEST=shape`, the values of a request's fields at all, only their names.
+- New settings: `BOOGLE_MCP_ENABLED`, `BOOGLE_MCP_REQUEST`, `BOOGLE_MCP_SHOW_USER`, `BOOGLE_MCP_PER_MINUTE`.
+
 ## 2.1.0
 
 Sign-in for teams: single sign-on, passkeys, codes by email and an audit log, behind the sign-in page every product of the family shares. Four new migrations, run by the updater; `andreapollastri/boogle-client` and the admin API stay compatible.
