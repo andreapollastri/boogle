@@ -34,7 +34,7 @@
 <link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=76a52adaba">
 <script>(function(){try{var t=localStorage.getItem('boogle-docs-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://boogle.web.ap.it/#website","url":"https://boogle.web.ap.it/","name":"Boogle","description":"Self-hosted exception tracking and uptime monitoring for Laravel.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Admin API","description":"The Sanctum-protected admin API of Boogle: projects, groups and exceptions, status changes with notes, tokens, rate limits and the OpenAPI reference.","url":"https://boogle.web.ap.it/docs/api/","image":"https://boogle.web.ap.it/og/api.png","inLanguage":"en","dateModified":"2026-12-12","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://boogle.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Boogle"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Boogle","item":"https://boogle.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://boogle.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Admin API","item":"https://boogle.web.ap.it/docs/api/"}]}]}</script></head>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://boogle.web.ap.it/#website","url":"https://boogle.web.ap.it/","name":"Boogle","description":"Self-hosted exception tracking and uptime monitoring for Laravel.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Admin API","description":"The Sanctum-protected admin API of Boogle: projects, groups and exceptions, status changes with notes, tokens, rate limits and the OpenAPI reference.","url":"https://boogle.web.ap.it/docs/api/","image":"https://boogle.web.ap.it/og/api.png","inLanguage":"en","dateModified":"2026-12-13","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://boogle.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Boogle"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Boogle","item":"https://boogle.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://boogle.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Admin API","item":"https://boogle.web.ap.it/docs/api/"}]}]}</script></head>
 <body class="layout-docs">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
@@ -57,7 +57,7 @@
           <h5>Use</h5>
       <ul><li><a href="/docs/projects/">Projects &amp; groups</a></li><li><a href="/docs/exceptions/">Exceptions &amp; triage</a></li><li><a href="/docs/uptime/">Uptime</a></li><li><a href="/docs/notifications/">Notifications</a></li><li><a href="/docs/search/">Search &amp; keyboard</a></li><li><a href="/docs/sharing/">Share links &amp; exports</a></li></ul>
           <h5>Connect</h5>
-      <ul><li><a href="/docs/client/">Client apps</a></li><li><a href="/docs/api/" aria-current="page">Admin API</a></li></ul>
+      <ul><li><a href="/docs/client/">Client apps</a></li><li><a href="/docs/mcp/">MCP server</a></li><li><a href="/docs/api/" aria-current="page">Admin API</a></li></ul>
           <h5>Run</h5>
       <ul><li><a href="/docs/production/">Production</a></li><li><a href="/docs/updates/">Updates</a></li><li><a href="/docs/security/">Security &amp; privacy</a></li><li><a href="/docs/single-sign-on/">Single sign-on</a></li><li><a href="/docs/audit-log/">Audit log</a></li><li><a href="/docs/configuration/">Configuration</a></li><li><a href="/docs/upgrading/">Upgrading to 2.0</a></li></ul>
       </nav>
@@ -68,7 +68,7 @@
       <p class="lead">Everything an administrator does with projects, groups and statuses, a script or a pipeline can do with a token — for example, marking an exception Fixed when its fix deploys.</p>    </header>
     <article class="prose">
 <h2 id="tokens">Tokens<a class="anchor" href="#tokens" aria-label="Link to this section">#</a></h2>
-<p>Create one from <strong>Profile → API tokens</strong>; it is shown once. Send it as a bearer token. The admin API answers administrators only: a member’s token gets <code>403</code>.</p>
+<p>Create one from <strong>Profile → API tokens</strong>, with <em>Everything</em> as what it opens; it is shown once. Send it as a bearer token. The admin API answers administrators only: a member’s token gets <code>403</code>, and so does a token limited to the <a href="/docs/mcp/">MCP server</a>.</p>
 <div class="code"><div class="code-bar"><span>Terminal</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code><span class="k">curl</span> https://boogle.example.com/api/admin/projects \
   -H <span class="s">&#039;Authorization: Bearer 1|AbCdEf…&#039;</span> \
   -H <span class="s">&#039;Accept: application/json&#039;</span></code></pre></div>
@@ -83,7 +83,7 @@
 <p>The admin API accepts 120 requests a minute per token, ingestion <code>BOOGLE_INGEST_PER_MINUTE</code> reports a minute per project key (600 by default). Past the limit the answer is <code>429</code>.</p>
     </article>
     <nav class="pager" aria-label="Next and previous">
-      <a class="prev" href="/docs/client/"><small>← Previous</small>Client apps</a>      <a class="next" href="/docs/production/"><small>Next →</small>Production</a>    </nav>
+      <a class="prev" href="/docs/mcp/"><small>← Previous</small>MCP server</a>      <a class="next" href="/docs/production/"><small>Next →</small>Production</a>    </nav>
   </main>
   <aside class="toc" aria-label="On this page">
           <h5>On this page</h5>

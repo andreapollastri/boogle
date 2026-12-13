@@ -19,6 +19,7 @@ Boogle is a self-hosted error tracker and uptime monitor for Laravel application
 - **Teams**: projects, groups, administrators and members, project owners, API tokens.
 - **Sign-in**: an authenticator app, passkeys or codes by email as the second factor; **single sign-on** with Checkin, Entra ID, Google, Okta, Keycloak or any OpenID Connect provider, roles included; an **audit log** kept the way the GDPR asks.
 - **Admin API** (Sanctum) for projects, groups and exception statuses, documented with OpenAPI at `/api/docs`.
+- **MCP server** for AI clients (Claude Code, Cursor, VS Code): one endpoint per project, to read its exceptions and uptime, fix an issue in the repository of the application and report back — with a token limited to that project, and without the affected user leaving your server.
 - **Self-updates**: stable or beta channel, nightly or on demand, with a database backup and a rollback.
 - A minimal panel built on [shadcn/ui](https://ui.shadcn.com/), light and dark, with a `⌘K` palette — on a phone too.
 
@@ -152,6 +153,10 @@ Beyond Laravel's own settings, all optional:
 | `BOOGLE_RETENTION_UPTIME_DAYS` | `45` | Uptime checks |
 | `BOOGLE_UI_SHOW_HTTP_HEADERS` | `true` | Show request headers (page, exports, share links) |
 | `BOOGLE_UI_SHOW_HTTP_SESSION` | `true` | Show the session |
+| `BOOGLE_MCP_ENABLED` | `true` | The MCP server for AI clients (`/mcp`) |
+| `BOOGLE_MCP_REQUEST` | `full` | How much of a failed request an AI client is sent: `full`, `shape` (field names, no values) or `none` |
+| `BOOGLE_MCP_SHOW_USER` | `false` | Send the affected user and the IP address to AI clients |
+| `BOOGLE_MCP_PER_MINUTE` | `120` | MCP requests a minute per person |
 | `APP_UPDATE_*` | | See [Updates](https://boogle.web.ap.it/docs/updates/) |
 
 Every setting is in [Configuration](https://boogle.web.ap.it/docs/configuration/).
@@ -163,6 +168,37 @@ Administrators find **Updates** in the sidebar: the installed release, the newes
 ## Admin API
 
 `/api/admin`, with a Sanctum token of an administrator (**Profile → API tokens**): projects and groups (CRUD), exceptions across projects or per project, and status changes with a note. The reference is `public/openapi.json`, rendered at `/api/docs`. More in [Admin API](https://boogle.web.ap.it/docs/api/).
+
+## MCP server
+
+Boogle speaks the [Model Context Protocol](https://modelcontextprotocol.io/): an AI client reads what broke, fixes it in your repository, and writes into the history what it did.
+
+| Endpoint | Reaches |
+|---|---|
+| `/mcp/projects/{id}` | One project — the one to add in the repository of the application it watches |
+| `/mcp` | Every project you can open |
+
+Open the **MCP** tab of a project, create a token for it (it opens that project's MCP server and nothing else) and copy the snippet for your client. For Claude Code, from the root of the application:
+
+```bash
+claude mcp add --transport http boogle https://boogle.example.com/mcp/projects/$PROJECT \
+  --header "Authorization: Bearer $BOOGLE_TOKEN"
+```
+
+Then ask in plain words: *what broke in the last 24 hours?*, *fix #SHOP54*, *triage the unresolved issues*, *was this error fixed before?*
+
+| Tool | |
+|---|---|
+| `list-projects` | The projects the token reaches, with their health |
+| `project-overview` | Health, uptime, exceptions by status, the trend, the most frequent errors |
+| `uptime-report` | Uptime day by day and the outages on record |
+| `list-issues` | Exceptions and outages, unresolved and grouped by error by default |
+| `get-issue` | One exception: trace, request, occurrences, history, earlier fixes |
+| `issue-history` | What was fixed and how, and whether an error came back |
+| `prepare-fix` | The brief to fix an exception in the repository (marks Open as Read) |
+| `update-issue-status` | Open, Read, Fixed or Done, with a note — recorded as *MCP*, under the token owner's name |
+
+A token never reaches a project its owner cannot open. What an AI client receives is less than the panel shows: never the affected user or the IP address (unless `BOOGLE_MCP_SHOW_USER`), never cookies or credentials in headers, and with `BOOGLE_MCP_REQUEST=shape` the names of the request's fields without their values. More in [MCP server](https://boogle.web.ap.it/docs/mcp/).
 
 ## Development
 

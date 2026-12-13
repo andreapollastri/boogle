@@ -23,6 +23,7 @@ Install: `git clone https://github.com/andreapollastri/boogle.git && cd boogle &
 ## Connect
 
 - [Client apps](https://boogle.web.ap.it/docs/client/): Report the exceptions of a Laravel 9 to 13 application to Boogle with andreapollastri/boogle-client: install, configure, register the reporter, test.
+- [MCP server](https://boogle.web.ap.it/docs/mcp/): The MCP server of Boogle: an AI client (Claude Code, Cursor, VS Code) reads the exceptions and uptime of a project, fixes an issue in the repository of the application and reports back, with a token limited to that project.
 - [Admin API](https://boogle.web.ap.it/docs/api/): The Sanctum-protected admin API of Boogle: projects, groups and exceptions, status changes with notes, tokens, rate limits and the OpenAPI reference.
 
 ## Run

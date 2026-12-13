@@ -8,7 +8,7 @@ function nav_sections(): array
     return [
         'Start' => ['/docs/', '/docs/quickstart/', '/docs/demo/', '/docs/whats-new/'],
         'Use' => ['/docs/projects/', '/docs/exceptions/', '/docs/uptime/', '/docs/notifications/', '/docs/search/', '/docs/sharing/'],
-        'Connect' => ['/docs/client/', '/docs/api/'],
+        'Connect' => ['/docs/client/', '/docs/mcp/', '/docs/api/'],
         'Run' => ['/docs/production/', '/docs/updates/', '/docs/security/', '/docs/single-sign-on/', '/docs/audit-log/', '/docs/configuration/', '/docs/upgrading/'],
     ];
 }

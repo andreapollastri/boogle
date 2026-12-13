@@ -54,6 +54,12 @@
         "path": "/"
     },
     {
+        "slug": "mcp",
+        "title": "Boogle for your {AI client}",
+        "kicker": "Docs · Connect",
+        "path": "/docs/mcp/"
+    },
+    {
         "slug": "notifications",
         "title": "One email per error, {not one per event}",
         "kicker": "Docs · Use",
