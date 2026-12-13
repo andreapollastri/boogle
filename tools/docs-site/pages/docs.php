@@ -34,6 +34,7 @@ return [
     ['/docs/demo/', 'Demo data', 'A lived-in Boogle in one command, to look around before wiring anything.'],
     ['/docs/projects/', 'Projects & groups', 'Who sees what, issue prefixes, owners and members.'],
     ['/docs/notifications/', 'Notifications', 'Digests, snooze windows, outages, who gets what.'],
+    ['/docs/mcp/', 'MCP server', 'Your AI client reads a project, fixes an issue in the repository and reports back.'],
     ['/docs/api/', 'Admin API', 'Sanctum tokens, the endpoints, the OpenAPI reference in the panel.'],
     ['/docs/security/', 'Security & privacy', 'Roles, two-factor, rate limits, what stays hidden.'],
     ['/docs/whats-new/', 'What’s new in 2.0', 'A new panel, recovery codes, owners, concurrent checks.'],

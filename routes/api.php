@@ -4,12 +4,14 @@ use App\Http\Controllers\Api\Admin\ExceptionApiController;
 use App\Http\Controllers\Api\Admin\GroupApiController;
 use App\Http\Controllers\Api\Admin\ProjectApiController;
 use App\Http\Controllers\Api\ExceptionReportController;
+use App\Support\TokenAccess;
 use Illuminate\Support\Facades\Route;
 
 // Ingestion: rate limited per project key (BOOGLE_INGEST_PER_MINUTE), so one runaway app cannot flood the queue.
 Route::post('/log', [ExceptionReportController::class, 'store'])->middleware('throttle:ingest');
 
-Route::middleware(['auth:sanctum', 'admin', 'throttle:api'])->prefix('admin')->group(function () {
+// Tokens limited to the MCP server (Profile → API tokens) stop here: the admin API asks for a full one.
+Route::middleware(['auth:sanctum', 'ability:'.TokenAccess::ABILITY_API, 'admin', 'throttle:api'])->prefix('admin')->group(function () {
     Route::get('projects', [ProjectApiController::class, 'index']);
     Route::post('projects', [ProjectApiController::class, 'store']);
     Route::get('projects/{project}', [ProjectApiController::class, 'show']);

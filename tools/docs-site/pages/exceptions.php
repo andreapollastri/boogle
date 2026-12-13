@@ -19,7 +19,7 @@ return [
     ['<strong>Fixed</strong>', 'A fix shipped, waiting to be verified', 'By hand, in bulk or from the API'],
     ['<strong>Done</strong>', 'Verified and closed', 'By hand, in bulk, from the API — or by itself when an outage ends'],
 ]) ?>
-<p>Every change goes into the <strong>history</strong> of the exception: when, who, from where (<em>Panel</em>, <em>Viewed</em>, <em>Bulk</em>, <em>API</em>, <em>Automatic</em>), and the note if there is one.</p>
+<p>Every change goes into the <strong>history</strong> of the exception: when, who, from where (<em>Panel</em>, <em>Viewed</em>, <em>Bulk</em>, <em>API</em>, <em>MCP</em>, <em>Automatic</em>), and the note if there is one.</p>
 
 <h2 id="list">The list</h2>
 <?= shot('exceptions', 'The exceptions of Storefront: status tabs with counts, the search, the type and date filters, Latest per error, and the rows') ?>

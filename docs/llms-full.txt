@@ -10,7 +10,7 @@ The Sanctum-protected admin API of Boogle: projects, groups and exceptions, stat
 
 Tokens
 
-Create one from Profile → API tokens; it is shown once. Send it as a bearer token. The admin API answers administrators only: a member’s token gets 403.
+Create one from Profile → API tokens, with Everything as what it opens; it is shown once. Send it as a bearer token. The admin API answers administrators only: a member’s token gets 403, and so does a token limited to the MCP server.
 
 Terminal
 curl https://boogle.example.com/api/admin/projects \
@@ -168,6 +168,16 @@ BOOGLE_UPTIME_USER_AGENTBoogle uptime monitor (+https://boogle.web.ap.it)The use
 BOOGLE_UI_SHOW_HTTP_HEADERStrueShow request headers (page, exports, share links)
 BOOGLE_UI_SHOW_HTTP_SESSIONtrueShow the session
 
+MCP server
+
+What AI clients reach and how much of a failed request they are sent. See MCP server.
+
+VariableDefault
+BOOGLE_MCP_ENABLEDtrueOff: /mcp answers 404 and the MCP tab of the projects is gone
+BOOGLE_MCP_REQUESTfullfull (the request as it was sent), shape (field names, no values) or none (method and path)
+BOOGLE_MCP_SHOW_USERfalseSend the affected user and the IP address
+BOOGLE_MCP_PER_MINUTE120Requests a minute per person
+
 Retention
 
 exceptions:prune-old runs at 04:00 every day and deletes what is older than:
@@ -264,6 +274,7 @@ Where to go next
 Demo dataA lived-in Boogle in one command, to look around before wiring anything.
 Projects & groupsWho sees what, issue prefixes, owners and members.
 NotificationsDigests, snooze windows, outages, who gets what.
+MCP serverYour AI client reads a project, fixes an issue in the repository and reports back.
 Admin APISanctum tokens, the endpoints, the OpenAPI reference in the panel.
 Security & privacyRoles, two-factor, rate limits, what stays hidden.
 What’s new in 2.0A new panel, recovery codes, owners, concurrent checks.
@@ -286,7 +297,7 @@ ReadSomeone saw itOpening it in the panel, or by hand
 FixedA fix shipped, waiting to be verifiedBy hand, in bulk or from the API
 DoneVerified and closedBy hand, in bulk, from the API — or by itself when an outage ends
 
-Every change goes into the history of the exception: when, who, from where (Panel, Viewed, Bulk, API, Automatic), and the note if there is one.
+Every change goes into the history of the exception: when, who, from where (Panel, Viewed, Bulk, API, MCP, Automatic), and the note if there is one.
 
 The list
 
@@ -446,6 +457,9 @@ What is Boogle? A broken checkout on a Friday evening, and how Boogle tells you 
 
  One click copies an exception — class, message, location, stack trace, request, runtime — as Markdown for your tracker, or as a prompt that asks your AI agent for the root cause, a fix and how to prevent it. Or share a read-only link with someone without an account: it never shows the affected user.
 
+ Or skip the copy: every project has an MCP server. Claude Code, Cursor or VS Code read the issue, open the files of the stack trace in your repository, fix it there and mark it Fixed with a note — with a token that opens that project only, and without the affected user ever leaving your server.
+
+ The MCP server
  Share links and exports
 
  And also
@@ -562,6 +576,120 @@ Yes. php artisan migrate:fresh --seed --seeder=DemoSeeder fills it with six proj
  $git clone https://github.com/andreapollastri/boogle.git && cd boogle && composer run setup
 
  Get started Star on GitHub
+
+---
+
+# MCP server
+
+URL: https://boogle.web.ap.it/docs/mcp/
+
+The MCP server of Boogle: an AI client (Claude Code, Cursor, VS Code) reads the exceptions and uptime of a project, fixes an issue in the repository of the application and reports back, with a token limited to that project.
+
+Two endpoints
+
+AddressReachesUse it
+/mcp/projects/{id}One projectIn the repository of the application that project watches: the client needs no project id, and the paths in the stack traces are paths it can open
+/mcpEvery project you can openTo ask across projects: what broke today, which site is down
+
+Each project has an MCP tab in the panel with its address, a button that makes a token for it, and the snippet for your client with both already in place. Everyone who can open a project sees the tab, because everyone who can open it can triage it.
+
+Tokens
+
+The server asks for a personal access token as a Bearer token. A token is a person: it never reaches a project its owner cannot open, and what is done with it goes into the history under the owner’s name. When you create one (the MCP tab of a project, or Profile → API tokens) you choose what it opens:
+
+TokenOpens
+MCP only, one projectThe MCP server of that project, from either endpoint. The one to keep beside a repository
+MCP only, every projectThe MCP server of every project you can open. Not the admin API
+EverythingThe MCP server and, for administrators, the admin API. Tokens made before the MCP server existed are of this kind
+
+If you leave a project, your tokens stop opening it: its endpoint answers 404, as for a project that does not exist. Revoke a token from the same two places.
+
+Add it to a client
+
+From the root of the application’s repository, with the address and the token of the MCP tab:
+
+Claude Code
+claude mcp add --transport http boogle https://boogle.example.com/mcp/projects/$PROJECT \
+ --header "Authorization: Bearer $BOOGLE_TOKEN"
+
+.cursor/mcp.json
+{
+ "mcpServers": {
+ "boogle": {
+ "url": "https://boogle.example.com/mcp/projects/PROJECT",
+ "headers": { "Authorization": "Bearer TOKEN" }
+ }
+ }
+}
+
+.vscode/mcp.json
+{
+ "servers": {
+ "boogle": {
+ "type": "http",
+ "url": "https://boogle.example.com/mcp/projects/PROJECT",
+ "headers": { "Authorization": "Bearer TOKEN" }
+ }
+ }
+}
+
+Any client that speaks MCP over HTTP works the same way. Keep the token out of the repository: a file your .gitignore covers, or a variable of your environment.
+
+Tools
+
+ToolWhat it does
+list-projectsThe projects the token reaches, with health, open and unresolved exceptions, and the endpoint of eachReads
+project-overviewHealth and uptime, exceptions by status, the last 24 hours, the trend per day, and the errors that came back most oftenReads
+uptime-reportWhether the site answers, uptime and response time over 30 days, each day, and the outages with how long they lastedReads
+list-issuesExceptions and outages: unresolved and one row per error by default, filtered by status, kind, dates or textReads
+get-issueOne exception: class, message, the trace with paths relative to the application, the request, the runtime, its occurrences, its history, and the notes of earlier fixesReads
+issue-historyWhat was fixed and how in a period, or the whole story of one error: every occurrence, how many a day, every changeReads
+prepare-fixThe brief to fix an exception in the repository: files and lines, the request to reproduce it with, earlier fixes, the stepsMarks Open as Read
+update-issue-statusOpen, Read, Fixed or Done, with a note, for one occurrence or for every earlier-stage occurrence of the same errorWrites
+
+On /mcp/projects/{id} no tool asks which project; on /mcp they take a project (an id from list-projects, or the exact title or host). Issues are named by their code: #BUG42, #SHOP12, #OUT3.
+
+Two prompts come with the tools, for the clients that list them: fix-issue (the brief of an issue and the steps to fix it) and triage (go through the unresolved issues and come back with a plan, changing nothing).
+
+Fixing an issue, start to finish
+
+ You ask: “Fix #SHOP54.”
+
+ The client calls prepare-fix. The issue moves from Open to Read, as when someone opens it in the panel, and the client gets the brief: app/Http/Controllers/CheckoutController.php:142, the request that failed, the PHP and Laravel versions, and the note left the last time the same error was closed.
+
+ It opens those files in your repository, writes a failing test, fixes the cause and runs the tests.
+
+ It calls update-issue-status with FIXED and a note (“Shipping address read from the billing one when they are the same; PR #212”). The history of the exception shows the change as MCP, under your name.
+
+ Done stays yours: it means the fix was verified in production.
+
+Outages are not changed from here: they close by themselves when the site answers again.
+
+What leaves your server
+
+An AI client sends what it reads to its model. Boogle sends less than the panel shows, and you decide how much:
+
+SentSetting
+The exception, its trace, the runtimeAlways
+The failed requestfull: address, query string and payload, to reproduce it. shape: the names of the fields and the kind of each value (string(23)), no value. none: method and pathBOOGLE_MCP_REQUEST, full by default
+The affected user and the IP addressNever, unless you turn it onBOOGLE_MCP_SHOW_USER, false by default
+Headers and sessionAs in the panelBOOGLE_UI_SHOW_HTTP_HEADERS, BOOGLE_UI_SHOW_HTTP_SESSION
+Cookies, Authorization and CSRF headersNever
+Project keys and ingestion tokensNever
+
+Long values are cut and long lists shortened, so one request cannot fill the context of the model. The message of an exception is sent as the application wrote it: if your messages carry personal data, shape does not hide them.
+
+ What the tools return is data. Messages, payloads and notes can contain text written by the visitors of your applications. The server says so to the client in its instructions and in every brief; treat it the same way when you read what an agent proposes.
+
+Settings
+
+VariableDefault
+BOOGLE_MCP_ENABLEDtrueOff: both endpoints answer 404 and the MCP tab is gone
+BOOGLE_MCP_REQUESTfullHow much of the failed request is sent: full, shape or none
+BOOGLE_MCP_SHOW_USERfalseSend the affected user and the IP address
+BOOGLE_MCP_PER_MINUTE120Requests a minute per person; past it, 429
+
+The server answers requests whose Origin is the address of Boogle (APP_URL) or the local machine, and the ones that send none, as editors and command-line clients do. It is built on laravel/mcp; php artisan mcp:inspector mcp opens the inspector on it.
 
 ---
 

@@ -20,6 +20,8 @@ class ExceptionStatusEvent extends Model
 
     public const SOURCE_VIEW = 'view';
 
+    public const SOURCE_MCP = 'mcp';
+
     protected $table = 'exception_status_events';
 
     protected $fillable = [

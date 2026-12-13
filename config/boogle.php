@@ -64,4 +64,27 @@ return [
         'uptime_days' => (int) env('BOOGLE_RETENTION_UPTIME_DAYS', 45),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | MCP server (AI clients)
+    |--------------------------------------------------------------------------
+    |
+    | /mcp answers every project a person can open, /mcp/projects/{id} one
+    | project only: both ask for a personal access token. What reaches the
+    | AI client is less than the panel shows. `request` is how much of the
+    | failed request goes: `full` (what was sent, to reproduce it), `shape`
+    | (the names of the fields and the kind of each value, no value) or
+    | `none` (method and path). The affected user and the IP address stay
+    | here unless `show_user` is on; cookies and credentials in headers
+    | always do; headers and session follow the panel settings above.
+    |
+    */
+
+    'mcp' => [
+        'enabled' => (bool) env('BOOGLE_MCP_ENABLED', true),
+        'request' => env('BOOGLE_MCP_REQUEST', 'full'),
+        'show_user' => (bool) env('BOOGLE_MCP_SHOW_USER', false),
+        'per_minute' => (int) env('BOOGLE_MCP_PER_MINUTE', 120),
+    ],
+
 ];

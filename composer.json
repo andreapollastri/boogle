@@ -20,6 +20,7 @@
         "firebase/php-jwt": "^7.0",
         "inertiajs/inertia-laravel": "^3.8",
         "laravel/framework": "^13.45",
+        "laravel/mcp": "^1.4",
         "laravel/passkeys": "^0.3",
         "laravel/sanctum": "^4.5",
         "laravel/tinker": "^3.2",

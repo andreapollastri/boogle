@@ -156,6 +156,8 @@ return [
         <span class="eyebrow">04 — Hand it on</span>
         <h2>Markdown for the issue, a prompt for the agent</h2>
         <p>One click copies an exception — class, message, location, stack trace, request, runtime — as Markdown for your tracker, or as a prompt that asks your AI agent for the root cause, a fix and how to prevent it. Or share a read-only link with someone without an account: it never shows the affected user.</p>
+        <p>Or skip the copy: every project has an <strong>MCP server</strong>. Claude Code, Cursor or VS Code read the issue, open the files of the stack trace in your repository, fix it there and mark it Fixed with a note — with a token that opens that project only, and without the affected user ever leaving your server.</p>
+        <a class="more" href="/docs/mcp/">The MCP server <?= icon('arrow') ?></a>
         <a class="more" href="/docs/sharing/">Share links and exports <?= icon('arrow') ?></a>
       </div>
       <div class="feature-media reveal">

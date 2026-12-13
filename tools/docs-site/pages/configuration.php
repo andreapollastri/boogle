@@ -21,6 +21,15 @@ return [
     ['<code>BOOGLE_UI_SHOW_HTTP_SESSION</code>', '<code>true</code>', 'Show the session'],
 ]) ?>
 
+<h2 id="mcp">MCP server</h2>
+<p>What AI clients reach and how much of a failed request they are sent. See <a href="/docs/mcp/">MCP server</a>.</p>
+<?= table(['Variable', 'Default', ''], [
+    ['<code>BOOGLE_MCP_ENABLED</code>', '<code>true</code>', 'Off: <code>/mcp</code> answers <code>404</code> and the MCP tab of the projects is gone'],
+    ['<code>BOOGLE_MCP_REQUEST</code>', '<code>full</code>', '<code>full</code> (the request as it was sent), <code>shape</code> (field names, no values) or <code>none</code> (method and path)'],
+    ['<code>BOOGLE_MCP_SHOW_USER</code>', '<code>false</code>', 'Send the affected user and the IP address'],
+    ['<code>BOOGLE_MCP_PER_MINUTE</code>', '<code>120</code>', 'Requests a minute per person'],
+]) ?>
+
 <h2 id="retention">Retention</h2>
 <p><code>exceptions:prune-old</code> runs at 04:00 every day and deletes what is older than:</p>
 <?= table(['Variable', 'Default', ''], [

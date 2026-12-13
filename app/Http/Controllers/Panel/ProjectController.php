@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Panel;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\ExceptionPresenter;
 use App\Http\Presenters\ProjectPresenter;
+use App\Mcp\IssueData;
 use App\Models\ExceptionRecord;
 use App\Models\Project;
 use App\Models\User;
@@ -172,6 +173,38 @@ class ProjectController extends Controller
                 'endpoint' => url('/api/log'),
             ],
             'received' => $project->exceptions()->exists(),
+        ]);
+    }
+
+    /**
+     * The MCP server of this project: its endpoint, how to add it to an AI client in the
+     * repository of the application, and the person's tokens for it. For everyone who can open
+     * the project, since everyone who can open it can triage it.
+     */
+    public function mcp(Request $request, Project $project): Response
+    {
+        Gate::authorize('view', $project);
+        abort_unless((bool) config('boogle.mcp.enabled', true), 404);
+
+        return Inertia::render('projects/mcp', [
+            'project' => ProjectPresenter::header($project, $request->user()),
+            'endpoint' => route('mcp.project', $project->id),
+            'accountEndpoint' => route('mcp'),
+            'tokens' => ProfileController::tokens($request->user(), $project->id),
+            // Shown once, right after it is made.
+            'plainToken' => $request->session()->get('plain_token'),
+            // An issue of this project to name in the examples, when there is one to fix.
+            'example' => $project->exceptions()
+                ->whereIn('status', [ExceptionRecord::STATUS_OPEN, ExceptionRecord::STATUS_READ])
+                ->where('exception', '!=', 'ProjectOfflineException')
+                ->latest('created_at')
+                ->first()?->issue_code ?? '#BUG42',
+            'privacy' => [
+                'request' => IssueData::requestMode(),
+                'user' => (bool) config('boogle.mcp.show_user', false),
+                'headers' => (bool) config('boogle.ui.show_http_headers', true),
+                'session' => (bool) config('boogle.ui.show_http_session', true),
+            ],
         ]);
     }
 

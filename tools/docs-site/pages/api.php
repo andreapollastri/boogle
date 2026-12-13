@@ -9,7 +9,7 @@ return [
     'body' => function () { ?>
 
 <h2>Tokens</h2>
-<p>Create one from <strong>Profile → API tokens</strong>; it is shown once. Send it as a bearer token. The admin API answers administrators only: a member’s token gets <code>403</code>.</p>
+<p>Create one from <strong>Profile → API tokens</strong>, with <em>Everything</em> as what it opens; it is shown once. Send it as a bearer token. The admin API answers administrators only: a member’s token gets <code>403</code>, and so does a token limited to the <a href="/docs/mcp/">MCP server</a>.</p>
 <?= code("curl https://boogle.example.com/api/admin/projects \\\n  -H 'Authorization: Bearer 1|AbCdEf…' \\\n  -H 'Accept: application/json'") ?>
 
 <h2>Endpoints</h2>
