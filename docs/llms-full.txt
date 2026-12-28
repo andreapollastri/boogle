@@ -1,4 +1,4 @@
-# Boogle 2.1.0 — the documentation
+# Boogle 2.2.0 — the documentation
 
 Source: https://boogle.web.ap.it/
 
@@ -352,7 +352,7 @@ URL: https://boogle.web.ap.it/
 
 Boogle is an open-source, self-hosted Laravel app that collects the exceptions of your Laravel applications, checks they are up every minute, and makes triage fast: issue codes, ⌘K, J/K, share links and AI-ready exports.
 
-v2.1.0A new panel on shadcn/ui, dark mode, recovery codes, faster checks
+v2.2.0A new panel on shadcn/ui, dark mode, recovery codes, faster checks
  Your errors,on your server.
 
  Boogle collects the exceptions of your Laravel apps and checks every minute that they are up. Each error gets an issue code, repeats are counted, the team gets one email per error and window — and triage is a keyboard away. Self-hosted, open source, yours.

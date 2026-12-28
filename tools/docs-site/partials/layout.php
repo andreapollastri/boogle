@@ -152,7 +152,7 @@ $ld['@graph'] = array_merge($ld['@graph'], video_ld());
     <div class="footer-grid">
       <div>
         <a class="brand" href="/"><?= logo() ?><span>Boogle</span></a>
-        <p>Exceptions and uptime of your Laravel apps, on your own server.<br>Open source, MIT. Made in Milan by <a href="https://web.ap.it">Andrea Pollastri</a>.</p>
+        <p>Exceptions and uptime of your Laravel apps, on your own server.<br>Open source, MIT, made by <a href="https://web.ap.it/">Andrea Pollastri</a>.</p>
       </div>
       <div><h4>Start</h4><ul><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/demo/">Demo data</a></li><li><a href="/docs/upgrading/">Upgrading to 2.0</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul></div>
       <div><h4>Docs</h4><ul><li><a href="/docs/exceptions/">Triage</a></li><li><a href="/docs/uptime/">Uptime</a></li><li><a href="/docs/client/">Client apps</a></li><li><a href="/docs/api/">Admin API</a></li></ul></div>
