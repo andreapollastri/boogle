@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.2.1
+
+**Security**: the packages Boogle is built on, without the vulnerabilities published for them. Update as soon as you can.
+
+### Security
+
+- **Laravel 13.50**, Guzzle 8.9, `league/commonmark` 2.13, Carbon 3.17, `nette/utils` 4.1.7, `egulias/email-validator` 4.0.7 and the Symfony components on their latest patch.
+- What reads passkeys: `spomky-labs/cbor-php` 3.5.2 and `spomky-labs/pki-framework` 1.7.
+- `composer audit` finds nothing any more. Nothing changes in how Boogle works, and there is nothing to do but update.
+
 ## 2.2.0
 
 **MCP server** for AI clients: Claude Code, Cursor and VS Code can now read what broke in a project, fix it in the repository that watches it, and write into the history what they did, without ever leaving your server.
