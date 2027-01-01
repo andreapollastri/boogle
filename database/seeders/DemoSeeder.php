@@ -765,7 +765,7 @@ class DemoSeeder extends Seeder
                 'base_ms' => 121,
                 'root' => $billingRoot,
                 'php' => '8.3.26',
-                'laravel' => '12.44.0',
+                'laravel' => '13.27.0',
                 'outages' => [
                     ['started_minutes' => 4 * 1440 + 130, 'duration_minutes' => 6, 'reason' => 'Uptime check failed with HTTP status 502.', 'http_status' => 502, 'response_ms' => 88, 'viewer' => 'marco'],
                     ['started_minutes' => 18, 'duration_minutes' => null, 'reason' => 'cURL error 7: Failed to connect to billing.example.com port 443 after 4 ms: Could not connect to server (see https://curl.se/libcurl/c/libcurl-errors.html) for https://billing.example.com/health', 'http_status' => null, 'response_ms' => 4],
