@@ -2,7 +2,7 @@
 
 $faq = [
     ['Is Boogle free?', 'Yes. Boogle is open source under the MIT license. Install it on as many servers as you like and watch as many apps as you like: no seats, no events quota, no plan to outgrow.'],
-    ['What do I need to run it?', 'A server with PHP 8.4, Composer, Node and a database Laravel supports (MySQL/MariaDB, PostgreSQL or SQLite), a cron entry for the scheduler and a queue worker. A small VPS is plenty; <a href="https://cipi.sh/">Cipi</a> sets one up with one command.'],
+    ['What do I need to run it?', 'A server with PHP 8.6 (8.4 or newer), Composer, Node and a database Laravel supports (MySQL/MariaDB, PostgreSQL or SQLite), a cron entry for the scheduler and a queue worker. A small VPS is plenty; <a href="https://cipi.sh/">Cipi</a> sets one up with one command.'],
     ['Which apps can report to it?', 'Laravel 9 to 13, through the <code>andreapollastri/boogle-client</code> package: <code>composer require</code>, three lines of <code>.env</code>, one line where your app handles exceptions. Uptime checks work for any URL, Laravel or not.'],
     ['Does my data leave my server?', 'No. The exceptions, the requests, the affected users and the uptime history stay in your database. Boogle itself only reaches out to check your sites, to look for its own updates on GitHub, and to send the emails you ask for, through your own mailer.'],
     ['Can I hide sensitive request data?', 'Yes. Two settings keep the request headers and the session out of the exception page, the exports and the share links. Share links never show the affected user.'],

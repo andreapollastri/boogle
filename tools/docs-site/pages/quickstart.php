@@ -3,7 +3,7 @@
 return [
     'path' => '/docs/quickstart/',
     'title' => 'Quickstart',
-    'description' => 'Install Boogle on a server with PHP 8.4, Composer and Node: one setup command, the first login, the scheduler, a queue worker, and the first connected app.',
+    'description' => 'Install Boogle on a server with PHP 8.6 (8.4 or newer), Composer and Node: one setup command, the first login, the scheduler, a queue worker, and the first connected app.',
     'lead' => 'Boogle is a Laravel 13 application. If you can run one, you can run Boogle: clone it, run one command, add a cron entry and a queue worker.',
     'og' => ['title' => 'Boogle running in {a few minutes}', 'kicker' => 'Docs · Start'],
     'body' => function () { ?>
@@ -12,7 +12,7 @@ return [
 
 <h2>Requirements</h2>
 <ul>
-  <li><strong>PHP 8.4</strong> with the usual Laravel extensions (<code>mbstring</code>, <code>pdo</code>, <code>openssl</code>, <code>curl</code>, <code>intl</code>), and Composer.</li>
+  <li><strong>PHP 8.6</strong> (8.4 or newer) with the usual Laravel extensions (<code>mbstring</code>, <code>pdo</code>, <code>openssl</code>, <code>curl</code>, <code>intl</code>), and Composer.</li>
   <li><strong>Node.js 22</strong> and npm, to build the panel (a release that carries <code>public/build</code> does not need it).</li>
   <li><strong>A database</strong> Laravel supports: MySQL / MariaDB, PostgreSQL or SQLite.</li>
   <li>For the <a href="/docs/updates/">self-updates</a> in production: <code>git</code>, and the database client tools (<code>mysqldump</code>/<code>mysql</code> or <code>pg_dump</code>/<code>psql</code>) for the user that runs the scheduler.</li>

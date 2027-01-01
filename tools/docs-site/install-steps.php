@@ -9,7 +9,7 @@
 return [
     [
         'label' => 'Clone',
-        'text' => 'Get the code, on a server with PHP 8.4, Composer and Node.',
+        'text' => 'Get the code, on a server with PHP 8.6 (8.4 or newer), Composer and Node.',
         'title' => 'boogle — clone',
         'script' => [
             ['c' => 'git clone https://github.com/andreapollastri/boogle.git && cd boogle'],

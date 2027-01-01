@@ -557,7 +557,7 @@ Receiving objects: 100% done.
  Is Boogle free?
 Yes. Boogle is open source under the MIT license. Install it on as many servers as you like and watch as many apps as you like: no seats, no events quota, no plan to outgrow.
 What do I need to run it?
-A server with PHP 8.4, Composer, Node and a database Laravel supports (MySQL/MariaDB, PostgreSQL or SQLite), a cron entry for the scheduler and a queue worker. A small VPS is plenty; Cipi sets one up with one command.
+A server with PHP 8.6 (8.4 or newer), Composer, Node and a database Laravel supports (MySQL/MariaDB, PostgreSQL or SQLite), a cron entry for the scheduler and a queue worker. A small VPS is plenty; Cipi sets one up with one command.
 Which apps can report to it?
 Laravel 9 to 13, through the andreapollastri/boogle-client package: composer require, three lines of .env, one line where your app handles exceptions. Uptime checks work for any URL, Laravel or not.
 Does my data leave my server?
@@ -865,7 +865,7 @@ From Settings → Delete the project. The app’s client is refused from that mo
 
 URL: https://boogle.web.ap.it/docs/quickstart/
 
-Install Boogle on a server with PHP 8.4, Composer and Node: one setup command, the first login, the scheduler, a queue worker, and the first connected app.
+Install Boogle on a server with PHP 8.6 (8.4 or newer), Composer and Node: one setup command, the first login, the scheduler, a queue worker, and the first connected app.
 
 Click the terminal to skip to the end of a step.
 
@@ -876,7 +876,7 @@ Receiving objects: 100% done.
 
 Requirements
 
- PHP 8.4 with the usual Laravel extensions (mbstring, pdo, openssl, curl, intl), and Composer.
+ PHP 8.6 (8.4 or newer) with the usual Laravel extensions (mbstring, pdo, openssl, curl, intl), and Composer.
 
  Node.js 22 and npm, to build the panel (a release that carries public/build does not need it).
 

@@ -141,7 +141,7 @@ $llms = "# Boogle
 > Boogle is an open-source (MIT), self-hosted Laravel application that tracks the exceptions of other Laravel applications and monitors their uptime (andreapollastri/boogle). Monitored apps report through the andreapollastri/boogle-client package; Boogle gives each exception an issue code (#BUG42, #SHOP7, #OUT3 for outages), groups repeated errors, emails digests, checks every project once a minute, and offers fast triage (Open, Read, Fixed, Done), a ⌘K palette, share links, exports as Markdown or AI prompts, an admin API, and self-updates. Version ".VERSION.".
 
 "
-    .'Install: `'.INSTALL.'` on a server with PHP 8.4, Composer and Node. The whole documentation as one text file: '.SITE."/llms-full.txt
+    .'Install: `'.INSTALL.'` on a server with PHP 8.6 (8.4 or newer), Composer and Node. The whole documentation as one text file: '.SITE."/llms-full.txt
 ";
 foreach (nav_sections() as $section => $paths) {
     $llms .= "

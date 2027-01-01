@@ -2,12 +2,12 @@
 
 > Boogle is an open-source (MIT), self-hosted Laravel application that tracks the exceptions of other Laravel applications and monitors their uptime (andreapollastri/boogle). Monitored apps report through the andreapollastri/boogle-client package; Boogle gives each exception an issue code (#BUG42, #SHOP7, #OUT3 for outages), groups repeated errors, emails digests, checks every project once a minute, and offers fast triage (Open, Read, Fixed, Done), a ⌘K palette, share links, exports as Markdown or AI prompts, an admin API, and self-updates. Version 2.2.1.
 
-Install: `git clone https://github.com/andreapollastri/boogle.git && cd boogle && composer run setup` on a server with PHP 8.4, Composer and Node. The whole documentation as one text file: https://boogle.web.ap.it/llms-full.txt
+Install: `git clone https://github.com/andreapollastri/boogle.git && cd boogle && composer run setup` on a server with PHP 8.6 (8.4 or newer), Composer and Node. The whole documentation as one text file: https://boogle.web.ap.it/llms-full.txt
 
 ## Start
 
 - [Documentation](https://boogle.web.ap.it/docs/): The Boogle documentation: install it, connect your Laravel apps, triage exceptions, watch uptime, and run it in production with self-updates.
-- [Quickstart](https://boogle.web.ap.it/docs/quickstart/): Install Boogle on a server with PHP 8.4, Composer and Node: one setup command, the first login, the scheduler, a queue worker, and the first connected app.
+- [Quickstart](https://boogle.web.ap.it/docs/quickstart/): Install Boogle on a server with PHP 8.6 (8.4 or newer), Composer and Node: one setup command, the first login, the scheduler, a queue worker, and the first connected app.
 - [Demo data](https://boogle.web.ap.it/docs/demo/): Fill Boogle with a lived-in demo: six projects in three groups, five people, about eighty exceptions with history, past and ongoing outages, and thirty days of uptime checks.
 - [What’s new in 2.0](https://boogle.web.ap.it/docs/whats-new/): Boogle 2.0: a new panel in React and shadcn/ui with dark mode, two-factor recovery codes, project owners, rate limits, concurrent uptime checks with confirmation, lighter digests and configurable retention.
 

@@ -10,6 +10,10 @@
 - What reads passkeys: `spomky-labs/cbor-php` 3.5.2 and `spomky-labs/pki-framework` 1.7.
 - `composer audit` finds nothing any more. Nothing changes in how Boogle works, and there is nothing to do but update.
 
+### PHP 8.6
+
+- Boogle runs on PHP 8.6, the one the documentation now suggests. 8.4 or newer still works, so an update never stops on the PHP you have. The tests run on 8.4 and 8.6.
+
 ## 2.2.0
 
 **MCP server** for AI clients: Claude Code, Cursor and VS Code can now read what broke in a project, fix it in the repository that watches it, and write into the history what they did, without ever leaving your server.

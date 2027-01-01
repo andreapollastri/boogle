@@ -55,7 +55,7 @@ Details: [Single sign-on](https://boogle.web.ap.it/docs/single-sign-on/) · [Aud
 
 ## Requirements
 
-- PHP 8.4, Composer
+- PHP 8.4 to 8.6, Composer
 - Node.js 20.19+ or 22.12+ and npm, to build the panel (releases carry it built in `public/build`)
 - A database supported by Laravel: MySQL/MariaDB, PostgreSQL or SQLite
 - A cron entry for the scheduler and a queue worker
@@ -211,7 +211,7 @@ npm run build      # the panel, into public/build (committed, so servers need no
 
 ## Tech stack
 
-- Laravel 13, PHP 8.4, Sanctum
+- Laravel 13, PHP 8.6, Sanctum
 - Inertia 3 + React 19 + TypeScript, [shadcn/ui](https://ui.shadcn.com/) (Radix), Tailwind CSS 4, Vite 8, Recharts
 - Ziggy for routes in the browser; Geist fonts, self-hosted
 
